@@ -1,6 +1,6 @@
 # Capture with the agent's own browser (no Playwright)
 
-Use this when the session has a browser tool (the Codex built-in browser, Claude in Chrome, the Claude desktop browser) and Playwright or `scripts/probe_page.py` is not available. The result must match `capture-web.md` step 3, so the passes read the same kind of evidence.
+Use this whenever the session has a browser tool (the Codex built-in browser, Claude in Chrome, the Claude desktop browser). It is the first choice, ahead of Playwright. The result must match `capture-web.md` step 3, so the passes read the same kind of evidence.
 
 Same safety rules as `capture-web.md`: local and staging only, test accounts only, nothing destructive, no passwords typed or stored. If the browser is already signed in with a test account, use that session; if a page shows a login, mark the screen Not verified.
 

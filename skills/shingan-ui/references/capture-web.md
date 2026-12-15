@@ -14,6 +14,13 @@ At least one of source folder and URL is required. Modes: source only, live app 
 ## Production is refused
 Accept a URL only if its host is `localhost`, `127.0.0.1`, `[::1]`, or ends in `.local`, `.localhost` or `.test`, or if the user states in words that it is a staging copy. Refuse anything the user calls production or live. Refuse a public domain with no statement. Say why in one line: this skill clicks, submits forms and probes, and that can change real data. Offer source-only mode instead.
 
+## Choose the browser
+Do this before any live step, by looking at the tools you have, not by assuming:
+1. If the session has a browser tool (any tool that can open a URL, take a screenshot and run JavaScript in the page: the Codex built-in browser, Claude in Chrome, the Claude desktop browser), use it and follow `references/capture-browser-tool.md`. This is the first choice, so the user sees the app in the browser they already have open.
+2. Otherwise, if Playwright is installed, use `scripts/probe_page.py`.
+3. Only if neither exists, mark live checks Not verified and say why.
+Never mark live checks Not verified while a browser tool is available, and never install Playwright when one is. Say in `coverage.md` which method was used.
+
 ## Rules while capturing
 - Use test accounts and fake data only. Do not delete, mass-edit or send anything real.
 - A login wall or an expired session shows up as a redirect to a login page. `probe_page.py` detects it, keeps nothing, logs `NOT VERIFIED` and exits 3. Mark that screen and every later screen of that role Not verified with the reason, finish the screens that need no login, and say in the final message that the session expired. Never type or store credentials in files or output, and never ask for them.
@@ -32,7 +39,7 @@ Build from the source and the live app: routes, screens, components, roles, form
 ## Step 3: Live evidence (when a URL is given)
 For each module, act as three people: a first-time user, a returning user in a hurry, and a user with the largest text size and a screen reader. Method: `references/sources/generic-ui-tells/METHOD.md`, steps 5 and 6.
 
-1. **Measure every screen.** If Playwright is not available but the session has its own browser tool (for example the Codex built-in browser), follow `references/capture-browser-tool.md` instead of the next sentence. Otherwise run `python3 scripts/probe_page.py <url> shingan-ui/evidence/<module> <screen>` for each screen. It saves screenshots at 375, 768, 1280 and 1920 wide in light, at 375 and 1280 in dark, and at 640 wide as the 200% zoom view; the DOM probe results at 375 and 1280 (controls without a name, controls under 44 px, clickable elements that are not controls, clipped text, sideways overflow, low contrast); the heading levels; the size, radius, colour and outline of every control; and the console and failed network calls. It adds `open` lines to `actions.log`.
+1. **Measure every screen.** With a browser tool, follow `references/capture-browser-tool.md` (see "Choose the browser"). With Playwright only, run `python3 scripts/probe_page.py <url> shingan-ui/evidence/<module> <screen>` for each screen. It saves screenshots at 375, 768, 1280 and 1920 wide in light, at 375 and 1280 in dark, and at 640 wide as the 200% zoom view; the DOM probe results at 375 and 1280 (controls without a name, controls under 44 px, clickable elements that are not controls, clipped text, sideways overflow, low contrast); the heading levels; the size, radius, colour and outline of every control; and the console and failed network calls. It adds `open` lines to `actions.log`.
 2. **Read the measurements.** Flag: controls under 24 px (a WCAG 2.2 AA failure) and controls under 44 px (a platform guideline, report as Minor), heading levels that jump (h1 to h4), controls of the same role with different size or radius, controls with `outline: none`, controls with no name, clipped text, sideways scroll at 375.
 3. **Use the app.** Click, type and submit through Playwright (see `references/sources/generic-ui-tells/reference/profiles.md` for the launch lines). For every click that sends a network request, take a screenshot about 300 ms after the click to see the loading state. Try empty, invalid and long input. Refresh after a state change. Log each action with `log_action` (`from probe_page import log_action`, run from `scripts/`), as `report-format.md` describes.
 
