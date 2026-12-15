@@ -10,7 +10,7 @@ Find what is missing or broken in a frontend and report it so a developer can ve
 Consistency is the point. Capture the app once, then run every pass on that same evidence. Passes that each look at the app on their own disagree with each other and with the app's current state.
 
 ## Before you start
-Read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. If the app is Android or iOS, read `references/capture-android.md` or `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
+For a web app, read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. For Android, `references/capture-android.md` is the whole intake (skip the web intake). Read `references/capture-android.md` (source scanner, `adb` live capture, bug catalog; live needs the staging sentence). If it is iOS, read `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
 
 Modes: source only, live app only, both (preferred, it enables the cross-check).
 
@@ -30,7 +30,7 @@ Modes: source only, live app only, both (preferred, it enables the cross-check).
 | UX | `sources/design-quality/reference/critique.md`, `critique-rubric.md`, `clarify.md`, `harden.md`, `onboard.md`, `operate.md`; `sources/design-heuristics/METHOD.md` sections 1 and 2; `sources/generic-ui-tells/reference/performance.md` |
 | Workflow | `pass-workflow.md`; `sources/app-qa-method/METHOD.md` Phases 5 and 7 |
 | Accessibility | `sources/wcag-audit/METHOD.md`; the accessibility part of `sources/design-quality/reference/audit.md`; `rtl.md` only for right-to-left screens |
-| Platform (native source) | `sources/design-quality/reference/ios.md` or `android.md`, `audit.native.md`, `adapt.native.md`; `sources/generic-ui-tells/reference/ios.md` or `android.md`, `stacks.md` |
+| Platform (native source) | for Android first `android-catalog.json` and the scanner hits (`capture-android.md`); `sources/design-quality/reference/ios.md` or `android.md`, `audit.native.md`, `adapt.native.md`; `sources/generic-ui-tells/reference/ios.md` or `android.md`, `stacks.md` |
 
 All paths are under `references/`. Each pass tags its findings `ui`, `ux`, `workflow` or `accessibility`.
 

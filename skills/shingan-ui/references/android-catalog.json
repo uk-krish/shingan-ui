@@ -1,0 +1,173 @@
+[
+ {
+  "id": "A01",
+  "name": "ripple-not-clipped",
+  "framework": "both",
+  "globs": [
+   "**/res/drawable*/*.xml",
+   "**/res/layout*/*.xml",
+   "**/res/color*/*.xml",
+   "**/*.kt",
+   "**/*.java"
+  ],
+  "pattern": "\\.background\\((?=(?:[^()]|\\([^()]*\\))*Shape)(?:[^()]|\\([^()]*\\))*\\)(?:\\s*\\.\\w+(?:\\((?:[^()]|\\([^()]*\\))*\\))?)*?\\s*\\.clickable\\s*[({]|<layer-list(?=(?:(?!</layer-list>)[\\s\\S])*<corners)(?:(?!</layer-list>)[\\s\\S])*selectableItemBackground",
+  "live_check": "pressed_corners",
+  "severity": "Minor",
+  "type": "ui",
+  "why": "A press highlight that is not clipped to the control's rounded shape shows square corners outside the shape.",
+  "verify": [
+   "Open the screen and find the control.",
+   "Press and hold the control without releasing.",
+   "Look at its four corners: the highlight should stay inside the rounded shape.",
+   "Move the finger off the control to cancel the press."
+  ]
+ },
+ {
+  "id": "A02",
+  "name": "selected-shape-mismatch",
+  "framework": "xml",
+  "globs": [
+   "**/res/drawable*/*.xml"
+  ],
+  "pattern": "<item[^>]*state_(?:selected|checked)=\"true\"[^>]*>\\s*<shape(?:(?!<corners|</shape>)[\\s\\S])*</shape>",
+  "live_check": "pressed_corners",
+  "severity": "Major",
+  "type": "ui",
+  "why": "The selected or checked background has square corners while the normal background is rounded, so the selected control changes shape.",
+  "verify": [
+   "Open the screen with the control.",
+   "Select the control (tab, toggle or chip).",
+   "Compare the corners of the selected control with the unselected ones.",
+   "The selected background should have the same corner radius."
+  ]
+ },
+ {
+  "id": "A03",
+  "name": "no-pressed-feedback",
+  "framework": "compose",
+  "globs": [
+   "**/*.kt"
+  ],
+  "pattern": "indication\\s*=\\s*null",
+  "live_check": "pressed_corners",
+  "severity": "Major",
+  "type": "ux",
+  "why": "A clickable with its indication turned off gives no visual feedback when pressed.",
+  "verify": [
+   "Open the screen and find the clickable item.",
+   "Press and hold it.",
+   "Nothing changes on screen while it is held: no ripple, colour change or highlight."
+  ]
+ },
+ {
+  "id": "A04",
+  "name": "border-corner-mismatch",
+  "framework": "compose",
+  "globs": [
+   "**/*.kt"
+  ],
+  "pattern": "\\.background\\((?:[^()]|\\([^()]*\\))*RoundedCornerShape\\((\\d+)(?:\\.dp)?\\)(?:[^()]|\\([^()]*\\))*\\)[\\s\\S]{0,120}?\\.border\\((?:[^()]|\\([^()]*\\))*RoundedCornerShape\\((\\d+)(?:\\.dp)?\\)",
+  "live_check": "",
+  "severity": "Minor",
+  "type": "ui",
+  "why": "The fill and the border use different corner radii, so the fill pokes out at the corners or leaves a gap.",
+  "verify": [
+   "Open the screen and find the control with a border.",
+   "Zoom in on a corner.",
+   "The fill should follow the border's curve with no gap and no fill outside the line."
+  ]
+ },
+ {
+  "id": "A05",
+  "name": "touch-target-small",
+  "framework": "both",
+  "globs": [
+   "**/res/layout*/*.xml",
+   "**/*.kt"
+  ],
+  "pattern": "<(?:ImageButton|Button|com\\.google\\.android\\.material\\.button\\.MaterialButton)\\b[^>]*?android:layout_(?:width|height)=\"(\\d{1,2})dp\"|\\.size\\((\\d{1,2})\\.dp\\)[^\\n]*\\.clickable|\\.clickable[^\\n]*\\.size\\((\\d{1,2})\\.dp\\)",
+  "live_check": "touch_target",
+  "severity": "Minor",
+  "type": "accessibility",
+  "why": "A tappable control smaller than 48 by 48 dp is hard to hit for many users.",
+  "verify": [
+   "Open the screen and find the control.",
+   "Turn on Developer options > Show layout bounds, or measure it in a screenshot.",
+   "The tappable area should be at least 48 by 48 dp."
+  ]
+ },
+ {
+  "id": "A06",
+  "name": "missing-content-description",
+  "framework": "both",
+  "globs": [
+   "**/res/layout*/*.xml",
+   "**/*.kt"
+  ],
+  "pattern": "<ImageButton\\b(?![^>]*contentDescription)[^>]*>|IconButton\\((?:.|\\n){0,300}?contentDescription\\s*=\\s*null",
+  "live_check": "no_label",
+  "severity": "Major",
+  "type": "accessibility",
+  "why": "An icon-only control with no label cannot be announced by a screen reader.",
+  "verify": [
+   "Turn on TalkBack.",
+   "Move focus to the icon control.",
+   "TalkBack says only 'button' or nothing, with no name for what it does."
+  ]
+ },
+ {
+  "id": "A07",
+  "name": "text-in-dp",
+  "framework": "xml",
+  "globs": [
+   "**/res/layout*/*.xml"
+  ],
+  "pattern": "android:textSize=\"\\d+(?:\\.\\d+)?dp\"",
+  "live_check": "font_scale_clip",
+  "severity": "Major",
+  "type": "accessibility",
+  "why": "Text sized in dp ignores the user's font size setting.",
+  "verify": [
+   "Set Settings > Display > Font size to the largest.",
+   "Open the screen.",
+   "This text stays the same size while other text grows."
+  ]
+ },
+ {
+  "id": "A08",
+  "name": "fixed-height-text",
+  "framework": "xml",
+  "globs": [
+   "**/res/layout*/*.xml"
+  ],
+  "pattern": "<(?:TextView|Button|com\\.google\\.android\\.material\\.button\\.MaterialButton)\\b(?=[^>]*android:text=)[^>]*?android:layout_height=\"\\d+dp\"",
+  "live_check": "font_scale_clip",
+  "severity": "Major",
+  "type": "ui",
+  "why": "A fixed-height text control cuts its text off when the user raises the font size.",
+  "verify": [
+   "Set Settings > Display > Font size to the largest.",
+   "Open the screen.",
+   "The label is cut off or clipped at the top or bottom."
+  ]
+ },
+ {
+  "id": "A09",
+  "name": "dark-theme-mismatch",
+  "framework": "xml",
+  "globs": [
+   "**/res/layout*/*.xml",
+   "**/res/drawable*/*.xml"
+  ],
+  "pattern": "android:(?:background|textColor)=\"(?:#(?i:FFFFFFFF|FFFFFF|000000|FFF|000)|@android:color/(?:white|black))\"",
+  "live_check": "dark_capture",
+  "severity": "Minor",
+  "type": "ui",
+  "why": "A hard-coded white or black colour with no night variant looks wrong or unreadable in dark theme.",
+  "verify": [
+   "Turn on dark theme in Settings > Display.",
+   "Open the screen.",
+   "Look for a white panel or black text on a dark background."
+  ]
+ }
+]
