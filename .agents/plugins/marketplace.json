@@ -1,0 +1,12 @@
+{
+  "name": "shingan-ui",
+  "interface": { "displayName": "shingan-ui" },
+  "plugins": [
+    {
+      "name": "shingan-ui",
+      "source": { "source": "url", "url": "https://github.com/uk-krish/shingan-ui.git", "ref": "main" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

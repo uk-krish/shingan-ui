@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "shingan-ui",
+  "description": "Finds UI, UX and workflow gaps in frontend apps.",
+  "owner": { "name": "uk-krish", "url": "https://github.com/uk-krish" },
+  "plugins": [
+    {
+      "name": "shingan-ui",
+      "description": "Finds UI, UX and workflow gaps in a web app from its source and a running local or staging copy. Android and iOS: source analysis only.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}
