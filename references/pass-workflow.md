@@ -1,0 +1,35 @@
+# Pass: workflow gaps
+
+A workflow gap is a place where a user cannot start, finish, confirm, undo or recover a task. Judge tasks, not screens: a screen can look fine and still be a dead end.
+
+Read only the evidence folder and the inventory. Do not capture again.
+
+## Step 1: List the tasks
+From the inventory, list what users come to do in each module: sign in, pay, cancel, export, search, edit a record, invite a person. Take them from the menu items, the primary buttons and the forms. Give each task an ID and the role that does it.
+
+## Step 2: Walk each task and answer
+For every task, answer from the evidence, and cite the action log line or the source line:
+1. Can the user start it? Is there a visible way in from where they are?
+2. Can they finish it? Does every step lead to the next one?
+3. Is the result confirmed on screen, in words?
+4. Can they go back or leave without losing what they entered?
+5. For a destructive or costly step: is there a confirmation, and can it be undone?
+6. Does each step show loading, empty, error and offline states?
+7. Can every role that needs this task reach it? Can a role that should not reach it still reach it?
+8. After a refresh, the back button, or a session timeout, is the user's work still there?
+
+Use the state-transition and exploratory techniques in `references/sources/app-qa-method/METHOD.md` (Phase 5) and its workflow and gap checklist (Phase 7): illegal jumps between states, double click, refresh while saving, back after submit, two tabs, session timeout.
+
+## Step 3: Record each gap as a finding type
+Use exactly one of these types in the finding's title prefix:
+- `dead-end`: a step with no way forward and no way back, such as a success page with no link or menu.
+- `no-confirmation`: a destructive or costly action runs at once with no confirmation.
+- `no-undo`: an action cannot be reversed and the user is not told.
+- `missing-state`: a loading, empty, error or offline state is not shown where the user needs one.
+- `role-cannot-reach`: a role needs a step it cannot reach, or a role reaches a step it should not.
+- `data-lost`: entered data or a changed state is lost on refresh, back, timeout or a failed save.
+
+Severity: a gap that loses data or money with no recovery is a Blocker. A gap that stops a core task is a Blocker. A gap that adds serious friction is Major. Everything else is Minor.
+
+## Step 4: Confidence
+Confirmed needs logged steps that reproduce it live. A gap seen only in the code is Suspected, and the card says it was not replayed.

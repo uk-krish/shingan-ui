@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Capture one page: screenshots, DOM probe, heading order, control styles, console and network logs.
+Usage: python3 scripts/probe_page.py <url> <evidence_dir> <name> [storage_state.json]
+Exit 3 means the page redirected to a login; nothing is kept and the screen is Not verified.
+Writes <name>-<width>-<scheme>.png, <name>-dom-<width>.json, <name>-headings.json, <name>-controls.json,
+<name>-console-network.log and appends lines to actions.log. Local and staging pages only."""
+import json, os, re, sys, time
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROBE = os.path.join(HERE, "..", "references", "sources", "generic-ui-tells", "scripts", "dom-probe.js")
+SHOTS = [(375, "light"), (768, "light"), (1280, "light"), (1920, "light"), (375, "dark"), (1280, "dark"), (640, "light-zoom200")]
+CONTROLS_JS = """() => [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button]')].map(e => {
+  const s = getComputedStyle(e), r = e.getBoundingClientRect();
+  return {tag: e.tagName.toLowerCase(), text: (e.innerText || e.value || e.placeholder || '').trim().slice(0, 30),
+          w: Math.round(r.width), h: Math.round(r.height), radius: s.borderRadius, bg: s.backgroundColor, fontSize: s.fontSize, outline: s.outlineStyle}; })"""
+HEADINGS_JS = "() => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h => ({level: +h.tagName[1], text: h.innerText.trim().slice(0, 40)}))"
+
+def log_action(out, text):
+    with open(os.path.join(out, "actions.log"), "a") as f:
+        f.write("%s %s\n" % (time.strftime("%H:%M:%S"), text))
+
+GATE = re.compile(r"/(log-?in|sign-?in|signin|auth|sso|session/new)\b", re.I)
+
+def is_gated(requested, final):
+    """True when the page we asked for sent us to a login page instead."""
+    return bool(GATE.search(urlparse(final).path)) and not GATE.search(urlparse(requested).path)
+
+def launch(p):
+    try: return p.chromium.launch()
+    except Exception: return p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+
+def capture(url, out, name, storage_state=None):
+    os.makedirs(out, exist_ok=True)
+    events = []
+    with sync_playwright() as p:
+        b = launch(p)
+        for width, scheme in SHOTS:
+            ctx = b.new_context(viewport={"width": width, "height": 900}, color_scheme="dark" if scheme == "dark" else "light", storage_state=storage_state)
+            page = ctx.new_page()
+            if (width, scheme) == (1280, "light"):
+                page.on("console", lambda m: events.append("console %s: %s" % (m.type, m.text)))
+                page.on("response", lambda r: events.append("response %s %s" % (r.status, r.url)) if r.status >= 400 else None)
+                page.on("requestfailed", lambda r: events.append("requestfailed %s" % r.url))
+            try: page.goto(url, wait_until="load")
+            except Exception as ex:
+                log_action(out, "NOT VERIFIED %s: page did not load (%s)" % (url, str(ex)[:80])); ctx.close(); continue
+            if is_gated(url, page.url):
+                log_action(out, "NOT VERIFIED %s: redirected to %s (login wall or expired session); no screenshots kept" % (url, page.url))
+                ctx.close(); b.close(); return False
+            log_action(out, "open %s at %dpx %s" % (url, width, scheme))
+            page.screenshot(path=os.path.join(out, "%s-%d-%s.png" % (name, width, scheme)), full_page=True)
+            if scheme == "light" and width in (375, 1280):
+                page.add_script_tag(path=PROBE)
+                json.dump(page.evaluate("() => window.tellsProbe({minTarget: 44})"), open(os.path.join(out, "%s-dom-%d.json" % (name, width)), "w"), indent=1)
+            if (width, scheme) == (1280, "light"):
+                json.dump(page.evaluate(HEADINGS_JS), open(os.path.join(out, "%s-headings.json" % name), "w"), indent=1)
+                json.dump(page.evaluate(CONTROLS_JS), open(os.path.join(out, "%s-controls.json" % name), "w"), indent=1)
+            ctx.close()
+        b.close()
+    open(os.path.join(out, "%s-console-network.log" % name), "w").write("\n".join(events) + "\n")
+    return True
+
+if __name__ == "__main__":
+    # optional 4th argument: a Playwright storage-state file the user saved after signing in themselves
+    ok = capture(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
+    if not ok: print("NOT VERIFIED: login wall or expired session; mark this screen Not verified"); sys.exit(3)
