@@ -2,6 +2,7 @@
 """Capture one page: screenshots, DOM probe, heading order, control styles, console and network logs.
 Usage: python3 scripts/probe_page.py <url> <evidence_dir> <name> [storage_state.json]
 Exit 3 means the page redirected to a login; nothing is kept and the screen is Not verified.
+Default: 375 and 1280 light only; set SHINGAN_DEEP=1 for 768, 1920, dark and 200% zoom too.
 Writes <name>-<width>-<scheme>.png, <name>-dom-<width>.json, <name>-headings.json, <name>-controls.json,
 <name>-console-network.log and appends lines to actions.log. Local and staging pages only."""
 import json, os, re, sys, time
@@ -10,7 +11,11 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROBE = os.path.join(HERE, "..", "references", "sources", "generic-ui-tells", "scripts", "dom-probe.js")
-SHOTS = [(375, "light"), (768, "light"), (1280, "light"), (1920, "light"), (375, "dark"), (1280, "dark"), (640, "light-zoom200")]
+DEEP_SHOTS = [(375, "light"), (768, "light"), (1280, "light"), (1920, "light"), (375, "dark"), (1280, "dark"), (640, "light-zoom200")]
+
+def shots(deep):
+    """Default: two sizes. Deep (SHINGAN_DEEP=1): all seven views."""
+    return DEEP_SHOTS if deep else [(375, "light"), (1280, "light")]
 CONTROLS_JS = """() => [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button]')].map(e => {
   const s = getComputedStyle(e), r = e.getBoundingClientRect();
   return {tag: e.tagName.toLowerCase(), text: (e.innerText || e.value || e.placeholder || '').trim().slice(0, 30),
@@ -36,7 +41,7 @@ def capture(url, out, name, storage_state=None):
     events = []
     with sync_playwright() as p:
         b = launch(p)
-        for width, scheme in SHOTS:
+        for width, scheme in shots(os.environ.get("SHINGAN_DEEP") == "1"):
             ctx = b.new_context(viewport={"width": width, "height": 900}, color_scheme="dark" if scheme == "dark" else "light", storage_state=storage_state)
             page = ctx.new_page()
             if (width, scheme) == (1280, "light"):
