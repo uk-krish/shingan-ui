@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Delete evidence files that no finding cites. Usage: python3 scripts/prune_evidence.py shingan-ui/
+Keeps: any file named in a .md or .csv of the report, and every actions.log. Run it after the lint is clean."""
+import os, re, sys
+
+def prune(folder):
+    ev = os.path.join(folder, "evidence")
+    if not os.path.isdir(ev): return []
+    text = ""
+    for root, _, files in os.walk(folder):
+        if os.path.relpath(root, folder).split(os.sep)[0] in ("evidence", "previous"): continue
+        for f in files:
+            if f.endswith((".md", ".csv")): text += open(os.path.join(root, f), encoding="utf-8").read()
+    cited = set(re.findall(r"evidence/[\w./-]+", text))
+    removed = []
+    for root, _, files in os.walk(ev):
+        for f in files:
+            p = os.path.join(root, f); rel = "evidence/" + os.path.relpath(p, ev).replace(os.sep, "/")
+            if f == "actions.log" or rel in cited: continue
+            os.remove(p); removed.append(rel)
+    for root, dirs, files in sorted(os.walk(ev), reverse=True):
+        if not os.listdir(root) and root != ev: os.rmdir(root)
+    return removed
+
+if __name__ == "__main__":
+    r = prune(sys.argv[1]); print("removed %d uncited evidence files" % len(r))

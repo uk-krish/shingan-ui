@@ -56,6 +56,9 @@ Start state: <account, role, data, page>
 ```
 Type is ui, ux, workflow or accessibility. A module file may hold a one-line pointer `Full card: see report.md` for a Blocker whose card is in report.md.
 
+## Evidence storage
+Store only what a finding cites. After the lint is clean, `scripts/prune_evidence.py` deletes every other file under `evidence/` and keeps each `actions.log`. A finding cites at most two screenshots (the one that shows the problem, and the state before if the steps need it).
+
 ## Steps to verify
 Take the steps from `evidence/<module>/actions.log`, which the capture step wrote while it ran. Never write steps from memory or guess them. A finding whose steps were not replayed in the live app is Suspected. A code-only finding gives the file and line to open and what to look for, and says it was not seen live.
 
