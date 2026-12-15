@@ -1,0 +1,18 @@
+# Capture with the agent's own browser (no Playwright)
+
+Use this when the session has a browser tool (the Codex built-in browser, Claude in Chrome, the Claude desktop browser) and Playwright or `scripts/probe_page.py` is not available. The result must match `capture-web.md` step 3, so the passes read the same kind of evidence.
+
+Same safety rules as `capture-web.md`: local and staging only, test accounts only, nothing destructive, no passwords typed or stored. If the browser is already signed in with a test account, use that session; if a page shows a login, mark the screen Not verified.
+
+## Per screen
+1. Open the URL. If the final address is a login page you did not ask for, log `NOT VERIFIED <url>: redirected to <address>`, mark the screen and later screens of that role Not verified, and continue with screens that need no login.
+2. Evaluate the contents of `references/sources/generic-ui-tells/scripts/dom-probe.js` in the page once (this defines `window.tellsProbe`), then evaluate `scripts/page-checks.js` and save its returned object as `evidence/<module>/<screen>-checks-<width>.json`.
+3. Take a screenshot and save it as `evidence/<module>/<screen>-<width>-<light|dark>.png`.
+4. Repeat steps 2 and 3 at 375 and 1280 wide. Resize the window if the browser tool can; if it cannot, run only the widths it gives you and mark the other widths Not verified in `coverage.md`.
+5. Dark mode, 200% zoom, and the 768 and 1920 widths: capture them only if the tool can set them. Otherwise mark them Not verified with the reason. Do not guess from the light screenshot.
+6. Read the browser console and failed network requests if the tool shows them; save them as `<screen>-console-network.log`. If it does not, say so in `coverage.md`.
+7. Append a line to `evidence/<module>/actions.log` for every page load, click, key press and form submit, as `HH:MM:SS <what you did>`. There is no helper: write each line yourself, at the time you act.
+
+Then use the app the way `capture-web.md` step 3.3 says (empty, invalid and long input, refresh after a change, a screenshot about 300 ms after each click that sends a request, if the tool allows timing like that).
+
+Evidence from this mode is weaker than `probe_page.py` on viewports, dark mode and logs. Say in `coverage.md` which mode was used.
