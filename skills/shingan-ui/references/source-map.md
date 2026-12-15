@@ -11,7 +11,7 @@ Skip reasons: **fixes** (edits code or design), **stop** (stops and waits for th
 | reference/audit.md | use, the diagnostic scan and scoring criteria only; skip any "run" or "fix" steps and `design-quality detect` | UI, accessibility |
 | reference/audit.native.md | use, same limits | UI, accessibility, platform |
 | reference/critique.md, critique-rubric.md | use, the heuristics and scoring; skip steps that ask the user which command to run next | UX |
-| reference/ios.md, android.md | use | platform |
+| reference/ios.md, android.md | use; for Android, skip the build, install and screenshot commands (the device script replaces them) | platform |
 | reference/adapt.md, adapt.native.md | use as responsive and device checks; skip the steps that change code | UI, platform |
 | reference/clarify.md | use as a copy, label and error-message check; skip rewriting | UX |
 | reference/harden.md | use as an error-state, edge-case and i18n check; skip fixes | UX, workflow |

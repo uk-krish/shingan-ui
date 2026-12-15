@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Live checks on what android_device.py captured: a uiautomator dump (XML) and screenshots.
+touch_target and no_label read the dump; pressed_corners compares a normal and a pressed screenshot of one control."""
+import re
+import xml.etree.ElementTree as ET
+
+def _bounds(node):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    return tuple(int(x) for x in m.groups()) if m else None
+
+def _clickable(xml_text):
+    return [n for n in ET.fromstring(xml_text).iter("node") if n.get("clickable") == "true" and _bounds(n)]
+
+def touch_target(dump_xml, density):
+    hits = []
+    for n in _clickable(dump_xml):
+        l, t, r, b = _bounds(n)
+        size = min(r - l, b - t) / density
+        if size < 48: hits.append(dict(check="touch_target", resource_id=n.get("resource-id", ""), bounds=(l, t, r, b), size_dp=size))
+    return hits
+
+def _has_label(node):
+    return any(x.get("text") or x.get("content-desc") for x in node.iter("node"))
+
+def no_label(dump_xml):
+    return [dict(check="no_label", resource_id=n.get("resource-id", ""), bounds=_bounds(n)) for n in _clickable(dump_xml) if not _has_label(n)]
+
+def _differs(a, b, tol=40): return sum(abs(x - y) for x, y in zip(a[:3], b[:3])) > tol
+
+def pressed_corners(normal_png, pressed_png, bounds):
+    """Count corners where the pressed look shows the control's own fill instead of the page behind a rounded corner.
+    Judged only for a control that is rounded in the normal image: each corner differs from a point on the left edge
+    (which is fill, never the label). A corner counts when, in the pressed image, it matches that same edge point."""
+    from PIL import Image
+    n, p = Image.open(normal_png).convert("RGB"), Image.open(pressed_png).convert("RGB")
+    l, t, r, b = bounds
+    ref = (l + 3, (t + b) // 2)
+    corners = [(l + 1, t + 1), (r - 2, t + 1), (l + 1, b - 2), (r - 2, b - 2)]
+    if not all(_differs(n.getpixel(c), n.getpixel(ref)) for c in corners): return None
+    square = sum(1 for c in corners if not _differs(p.getpixel(c), p.getpixel(ref)))
+    return dict(check="pressed_corners", square_corners=square) if square else None
