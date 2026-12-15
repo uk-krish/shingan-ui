@@ -51,4 +51,11 @@ The copied files were written as separate tools and some instructions in them fi
 Work one module at a time and write each module's file before the next. Mark each screen Reviewed, Partly reviewed, Sampled or Not verified in `coverage.md`, with a note. Sample screens that share one template, and say how many were opened. Fast pass covers the main tasks of each module; do a deep pass on a module only when asked. Independent modules may go to helper agents when available, each writing only to its own module folder; merge their files at step 6.
 
 ## Output
-Everything goes to `shingan-ui/` in the user's project, in the layout `references/report-format.md` defines. Finish with a short message: the counts, the Blockers by ID, what was not verified, and where the report is. Do not repeat the report in chat.
+Everything goes to `shingan-ui/` in the user's project, in the layout `references/report-format.md` defines. Finish by showing the result in the chat, then point to the files. The chat message has, in this order:
+1. One line: app, mode (source only, live, or both), capture method, date.
+2. Counts: Blocker, Major, Minor, and how many are Confirmed, Suspected or Not verified. If a previous run exists, add new, fixed and still open.
+3. A table of every Blocker and Major (up to 15 rows, worst first): `ID | Severity | Type | Where | Problem in one line`. If there are more, say how many are only in the report.
+4. For each Blocker, the first two steps to verify it by hand, so the reader can try it at once.
+5. What was not verified and why, in two or three lines.
+6. Where the full report is: `shingan-ui/report.md`, `modules/<name>.md`, `findings.csv`, `coverage.md`.
+Take every value from the report files, never from memory. Follow the same writing rules as the report (no emoji, none of the banned words).
