@@ -39,3 +39,14 @@ def pressed_corners(normal_png, pressed_png, bounds):
     if not all(_differs(n.getpixel(c), n.getpixel(ref)) for c in corners): return None
     square = sum(1 for c in corners if not _differs(p.getpixel(c), p.getpixel(ref)))
     return dict(check="pressed_corners", square_corners=square) if square else None
+
+def empty_tree_reason(dump_xml):
+    """A reason string when part of the UI tree cannot support touch-target and label checks, else None.
+    Covers a Flutter view with no clickable node inside it (also beside native views) and a dump that cannot be parsed."""
+    import xml.etree.ElementTree as ET
+    try: root = ET.fromstring(dump_xml)
+    except ET.ParseError as e: return "the UI tree could not be read (%s); touch target and label checks not verified on this screen" % e
+    for n in root.iter("node"):
+        if n.get("class", "").rsplit(".", 1)[-1] in ("FlutterView", "FlutterSurfaceView", "FlutterTextureView", "FlutterImageView") and not any(x.get("clickable") == "true" for x in n.iter("node")):
+            return "Flutter view exposes no clickable nodes in the accessibility tree; touch target and label checks not verified for the Flutter part of this screen (use the source scan F04 and F06)"
+    return None
