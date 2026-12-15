@@ -321,5 +321,96 @@
    "Look for a white panel or unreadable text.",
    "Switch back to light theme."
   ]
+ },
+ {
+  "id": "F09",
+  "name": "animation-controller-not-disposed",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\bAnimationController\\(",
+  "live_check": "",
+  "severity": "Minor",
+  "type": "ux",
+  "why": "An AnimationController that is never disposed keeps ticking after the screen closes; the app can log or crash with \"setState called after dispose\".",
+  "verify": [
+   "Open the screen that animates, then leave it (Back).",
+   "Repeat a few times and watch the app log for errors or rising memory.",
+   "Check the code: the controller's dispose() call is in the State's dispose method."
+  ]
+ },
+ {
+  "id": "F10",
+  "name": "will-pop-scope-deprecated",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\bWillPopScope\\(",
+  "live_check": "",
+  "severity": "Minor",
+  "type": "ux",
+  "why": "WillPopScope is deprecated; on Android 13 and later it does not work with the predictive back gesture.",
+  "verify": [
+   "On Android 13 or newer, open the screen and do the back gesture slowly.",
+   "Check the preview shows the previous screen and the result matches what the code intends.",
+   "Press the back button and confirm the same result."
+  ]
+ },
+ {
+  "id": "F11",
+  "name": "navigator-push-in-go-router",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\bNavigator\\.(?:of\\([^)]*\\)\\.)?push(?:Named|Replacement)?\\(",
+  "live_check": "",
+  "severity": "Minor",
+  "type": "ux",
+  "why": "In an app that uses GoRouter, a screen opened with Navigator.push is not in the router's location, so its link and back behaviour can differ from other screens.",
+  "verify": [
+   "Open the screen that is pushed.",
+   "Press Back and check where you land.",
+   "Open the same screen from a deep link and compare."
+  ]
+ },
+ {
+  "id": "F12",
+  "name": "async-no-error-state",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\b(?:FutureBuilder|StreamBuilder)(?:<[^>(]*>)?\\(|\\.when\\(",
+  "live_check": "",
+  "severity": "Major",
+  "type": "ux",
+  "why": "A screen built from an async value with no error branch shows a spinner or blank forever when the request fails.",
+  "verify": [
+   "Turn on airplane mode (or make the staging API fail).",
+   "Open the screen.",
+   "Check it shows an error and a way to retry, not a blank page or endless spinner.",
+   "Turn airplane mode off."
+  ]
+ },
+ {
+  "id": "F13",
+  "name": "back-blocked-no-handler",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\bPopScope\\(",
+  "live_check": "",
+  "severity": "Major",
+  "type": "ux",
+  "why": "A PopScope with canPop false and no handler traps the user: Back and swipe-back do nothing.",
+  "verify": [
+   "Open the screen.",
+   "Press the Android back button and do the iOS swipe-back.",
+   "Check the user can leave, or sees a confirm dialog."
+  ]
  }
 ]
