@@ -10,7 +10,7 @@ Find what is missing or broken in a frontend and report it so a developer can ve
 Consistency is the point. Capture the app once, then run every pass on that same evidence. Passes that each look at the app on their own disagree with each other and with the app's current state.
 
 ## Before you start
-For a web app, read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. For Android, `references/capture-android.md` is the whole intake (skip the web intake). Read `references/capture-android.md` (source scanner, `adb` live capture, bug catalog; live needs the staging sentence). If it is iOS, read `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
+For a web app, read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. For Android (native, Flutter and other frameworks), `references/capture-android.md` is the whole intake (skip the web intake). Read `references/capture-android.md` (source scanner, `adb` live capture, bug catalog; live needs the staging sentence). If it is iOS, read `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
 
 Modes: source only, live app only, both (preferred, it enables the cross-check).
 

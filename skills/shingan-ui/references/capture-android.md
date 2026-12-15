@@ -13,7 +13,7 @@ Ask once, in one message:
 Never ask for a password. A screen behind a login that the build does not already hold open is Not verified.
 
 ## Source evidence
-Run `python3 scripts/android_scan.py <source folder> > shingan-ui/evidence/android-scan.json`. It skips `build/`, `.gradle/` and `node_modules/`, and returns hits with catalog id, file and line. Every hit is Suspected. Also read the Android guides marked `use` in `references/source-map.md` for what the scanner cannot see (navigation, state handling, Back behaviour).
+Run `python3 scripts/android_scan.py <source folder> > shingan-ui/evidence/android-scan.json`. It prints the frameworks it recognises on stderr: native (Kotlin, Java, Compose, XML), Flutter (Dart rules F01 to F08), react-native and capacitor (no source rules yet: say so in `coverage.md` and rely on the live checks and the screenshot passes). Screenshots, the dark pass, the large-text pass and the press-and-hold pixel check read the running screen, so they work on any framework. The touch-target and label checks read the accessibility tree and are reported Not verified where it is empty. A project the scanner does not recognise gets live checks only. It skips `build/`, `.gradle/` and `node_modules/`, and returns hits with catalog id, file and line. Every hit is Suspected. Also read the Android guides marked `use` in `references/source-map.md` for what the scanner cannot see (navigation, state handling, Back behaviour).
 
 ## Live evidence (only with the staging sentence)
 Use `scripts/android_device.py` (device) and `scripts/android_checks.py` (checks on the dump and screenshots) from a short Python snippet; the device script logs every adb call to `actions.log`:
@@ -27,7 +27,8 @@ Use `scripts/android_device.py` (device) and `scripts/android_checks.py` (checks
     d.with_dark(lambda: d.screenshot("<screen>-dark"))                      # dark pass
     d.with_font_scale(1.3, lambda: d.screenshot("<screen>-font13"))         # large text pass
     xml = open(dump).read()
-    hits = ck.touch_target(xml, d.density()) + ck.no_label(xml)
+    why = ck.empty_tree_reason(xml)   # a Flutter region (or an unreadable dump) may expose no nodes
+    hits = ck.touch_target(xml, d.density()) + ck.no_label(xml)   # still valid for the nodes that exist; if `why`, the rest of the screen is not clean, it is not verified
     pressed = d.press_hold(cx, cy, "<screen>-pressed-<n>")                  # DOWN, screenshot, CANCEL
     corners = ck.pressed_corners(shot, pressed, bounds)
 
@@ -58,4 +59,5 @@ Skip the web intake in `capture-web.md` for an Android app: this file is the int
 - Screenshot returns one flat colour: "secure window blocks screenshots" (the script raises this).
 - Android below 10: pressed look not checked.
 - No staging sentence: live checks not run.
+- `empty_tree_reason` returns text: write that text as Not verified for the touch target and label checks on that screen, even if other nodes gave hits. Never report that screen's checks as clean.
 - Screens that need taps to reach: "needs navigation by tap; not done in this version".

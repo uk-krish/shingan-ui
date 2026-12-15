@@ -169,5 +169,157 @@
    "Open the screen.",
    "Look for a white panel or black text on a dark background."
   ]
+ },
+ {
+  "id": "F01",
+  "name": "ink-splash-not-clipped",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\b(?:InkWell|InkResponse)\\(",
+  "live_check": "pressed_corners",
+  "severity": "Minor",
+  "type": "ui",
+  "why": "A tap ripple with no borderRadius or customBorder is clipped to a rectangle, so on a rounded control it shows square corners.",
+  "verify": [
+   "Open the screen and find the control.",
+   "Press and hold it without releasing.",
+   "Look at its four corners: the splash should stay inside the rounded shape.",
+   "Move the finger off the control to cancel the press."
+  ]
+ },
+ {
+  "id": "F02",
+  "name": "selected-shape-square",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "BorderRadius\\.zero",
+  "live_check": "pressed_corners",
+  "severity": "Major",
+  "type": "ui",
+  "why": "A shape with zero radius in a file that otherwise draws rounded shapes can give the selected or pressed state square corners.",
+  "verify": [
+   "Open the screen and select the control.",
+   "Look at its corners in the selected state and compare with the normal state.",
+   "Press and hold it and look again.",
+   "Move the finger off the control to cancel the press."
+  ]
+ },
+ {
+  "id": "F03",
+  "name": "ink-hidden-by-opaque-child",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\b(?:InkWell|InkResponse)\\(",
+  "live_check": "pressed_corners",
+  "severity": "Major",
+  "type": "ux",
+  "why": "The splash is painted on the Material under the InkWell, so a child Container with its own colour hides it and the control shows no press feedback.",
+  "verify": [
+   "Open the screen and find the control.",
+   "Press and hold it.",
+   "Check that something changes (ripple or colour).",
+   "Move the finger off the control to cancel the press."
+  ]
+ },
+ {
+  "id": "F04",
+  "name": "icon-button-no-label",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\bIconButton(?:\\.(?:filled|outlined|filledTonal))?\\(",
+  "live_check": "no_label",
+  "severity": "Major",
+  "type": "accessibility",
+  "why": "An IconButton without a tooltip or semantic label is announced by a screen reader as just \"button\".",
+  "verify": [
+   "Turn on TalkBack.",
+   "Move focus to the icon button.",
+   "Listen to what is announced: it should say what the button does.",
+   "Turn TalkBack off."
+  ]
+ },
+ {
+  "id": "F05",
+  "name": "tap-without-feedback",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\bGestureDetector\\(",
+  "live_check": "pressed_corners",
+  "severity": "Major",
+  "type": "ux",
+  "why": "GestureDetector reacts to taps but draws no ripple or highlight, so the control does not look pressed.",
+  "verify": [
+   "Open the screen and find the control.",
+   "Press and hold it.",
+   "Check that the control changes while held.",
+   "Move the finger off the control to cancel the press."
+  ]
+ },
+ {
+  "id": "F06",
+  "name": "tap-target-small",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "MaterialTapTargetSize\\.shrinkWrap|minimumSize:\\s*(?:const\\s+)?(?:Size\\.zero|Size(?:\\.square|\\.fromHeight|\\.fromWidth)?\\(\\s*(?:double\\.infinity\\s*,\\s*)?(\\d+(?:\\.\\d+)?)(?:\\s*,\\s*(\\d+(?:\\.\\d+)?))?\\s*\\))",
+  "live_check": "touch_target",
+  "severity": "Minor",
+  "type": "accessibility",
+  "why": "A tap target under 48 dp is hard to hit for many people (Android guideline, also checked by Flutter's own accessibility test).",
+  "verify": [
+   "Open the screen and find the control.",
+   "Measure it (Developer options, Show layout bounds).",
+   "Check both width and height are at least 48 dp.",
+   "Turn the layout bounds option off."
+  ]
+ },
+ {
+  "id": "F07",
+  "name": "text-scale-disabled",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "textScaleFactor:\\s*1(?:\\.0)?\\b|TextScaler\\.noScaling|textScaler:\\s*(?:const\\s+)?TextScaler\\.linear\\(\\s*1(?:\\.0)?\\s*\\)",
+  "live_check": "font_scale_clip",
+  "severity": "Major",
+  "type": "accessibility",
+  "why": "Fixing the text scale at 1 ignores the user's system font size.",
+  "verify": [
+   "Set the system font size to the largest.",
+   "Open the screen.",
+   "Check the text grew; fixed text is a finding.",
+   "Set the font size back."
+  ]
+ },
+ {
+  "id": "F08",
+  "name": "hardcoded-white-surface",
+  "framework": "flutter",
+  "globs": [
+   "**/*.dart"
+  ],
+  "pattern": "\\b(?:Scaffold|Container|Card|Material|DecoratedBox)\\(",
+  "live_check": "dark_capture",
+  "severity": "Minor",
+  "type": "ui",
+  "why": "A hard-coded white surface stays white in dark theme.",
+  "verify": [
+   "Switch the system to dark theme.",
+   "Open the screen.",
+   "Look for a white panel or unreadable text.",
+   "Switch back to light theme."
+  ]
  }
 ]
