@@ -21,7 +21,7 @@ Previous run: <date or none>
 
 ## Summary
 <N> findings: <n> Blocker, <n> Major, <n> Minor
-Coverage: <n> of <n> screens reviewed, <n> sampled, <n> not verified (see coverage.md)
+Coverage: <n> of <n> screens reviewed, <n> partly reviewed, <n> opened only, <n> sampled, <n> not verified (see coverage.md)
 Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
 
 ## Fix first
@@ -57,6 +57,11 @@ Start state: <account, role, data, page>
 **Found by:** <pass name>
 ```
 Type is ui, ux, workflow or accessibility. A module file may hold a one-line pointer `Full card: see report.md` for a Blocker whose card is in report.md.
+
+## workflows.md, leads.md and created-records.md
+- `workflows.md`: one section per task and one row per stage, written before capture and kept up to date. Stage status is `Driven`, `Stopped by rule`, `Blocked: <what is needed>` or `Not applicable`. The lint checks the format. `drill.md` has the example.
+- `leads.md`: a source-only run (no live check, so no `open` or `launch` line in any `actions.log`) writes its cards here, in the same card format with Status `From source only`, and no `report.md` or `findings.csv`. The lint rejects a `report.md` with no live check. A lead that a later live run confirms becomes a finding in `report.md`.
+- `created-records.md`: only with `allow-staging`. Every record the run created: task, what, where it shows, how to remove it.
 
 ## Readable findings
 The title and the reader-facing fields follow these rules. They are the reason a finding can be understood without opening the source.
@@ -102,7 +107,18 @@ Take the steps from `evidence/<module>/actions.log`, which the capture step wrot
 - **Not verified:** could not be checked. Say why.
 
 ## coverage.md
-Header with run line and totals. Table: `Module | Screen | Status | Note`. Status is exactly one of Reviewed, Partly reviewed, Sampled, Not verified, Not started. A Sampled note says how many were opened out of how many. A Not verified note gives the reason. End with a "Not checked" list (performance not profiled, platforms out of scope, detectors skipped).
+Header with run line and totals. Table: `Module | Screen | Status | Note`. Status is exactly one of the six below, and the lint checks each note:
+
+| Status | A screen gets it when | Its note must |
+|---|---|---|
+| Reviewed | all five checks are done and logged | cover each of: probe (measured at 375 and 1280 wide), states (the default and one other), controls (every main control inspected), source (handlers and error paths read), tasks (every task that starts here is Driven or Stopped by rule) |
+| Partly reviewed | some of the five are done | start the missing part with `missing:` and say what |
+| Opened only | the page loaded and nothing else was done | say nothing more is needed |
+| Sampled | one of several screens that share a template | say `N of M` opened |
+| Not verified | it could not be reached | give the reason and what is needed |
+| Not started | not looked at yet | |
+
+Dark mode, 200% zoom and a screen reader are an extra tick in the note, never needed for Reviewed. End with a "Not checked" list (performance not profiled, platforms out of scope, detectors skipped).
 
 ## findings.csv
 Header exactly: `id,type,module,severity,confidence,title,where,source_file,evidence,found_by`

@@ -12,16 +12,19 @@ Consistency is the point. Capture the app once, then run every pass on that same
 ## Before you start
 For a web app, read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. For Android (native, Flutter and other frameworks), `references/capture-android.md` is the whole intake (skip the web intake). Read `references/capture-android.md` (source scanner, `adb` live capture, bug catalog; live needs the staging sentence). If it is iOS, read `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
 
-Modes: source only, live app only, both (preferred, it enables the cross-check).
+Modes: source only, live app only, both (preferred, it enables the cross-check). A source-only run writes `leads.md`, not `report.md`: with no live check, findings are leads to verify.
+
+Three settings are asked once at intake and then the run needs no one: `commit` (`stop-before` by default), `data` (`generate`) and a saved login per role. `references/drill.md` explains them.
 
 ## Flow
 1. **Intake and safety.** As above. Local and staging only, test accounts only, nothing destructive, no credentials in files or output.
 2. **Inventory and modules.** Build the inventory and split it into modules (`capture-web.md`, step 1). If `shingan-ui/coverage.md` already exists, keep it and add only new screens; otherwise write it with every screen at Not started. Not started means not yet looked at; Not verified means looked at and could not be checked (the reason is in the note).
-3. **Capture, one module at a time.** Code evidence and live evidence (`capture-web.md`, steps 2 and 3); measure every screen first, then use the app. Pick the live method by `capture-web.md` "Choose the browser". Write `evidence/<module>/` and its `actions.log`. After each module, update `coverage.md`, and write the module's findings file before starting the next module. An interrupted run resumes from `coverage.md`.
-4. **Passes.** Read only the evidence. For each pass, read the files in the table, one file at a time, and only the sections `references/source-map.md` marks `use`.
-5. **Cross-check** when both source and live evidence exist: `references/cross-check.md`.
-6. **Merge, rank, write.** Merge duplicate findings from different passes into one card, keeping all the evidence. Write `report.md`, `modules/<name>.md`, `findings.csv` and `coverage.md` as `references/report-format.md` says. Then pass the two gates in `references/report-format.md` ("Two gates before publishing"): the lint is mandatory and no card is published while it fails; then the cold read, which runs on every finding whatever its severity, so each one is understandable on a first read by someone who does not know the app or its code. Then run `python3 scripts/prune_evidence.py shingan-ui/`: it deletes every screenshot and data file that no finding cites, and keeps `actions.log`. Evidence is stored only for findings, so do not skip the prune.
-7. **Compare with the last run** if `shingan-ui/report.md` existed before this run. Before step 6 overwrites it, copy it to `shingan-ui/previous/report.md`; compare against that copy: count new, fixed and still open findings by `where` and title, and put the counts in the summary.
+3. **Task map.** List every multi-step task from the source and the menu and write `shingan-ui/workflows.md`, one row per stage (`references/drill.md`, "Task map").
+4. **Capture, one module at a time.** Code evidence and live evidence (`capture-web.md`, steps 2 and 3); measure every screen first, then drive every task in `workflows.md` stage by stage with the drill set in `references/drill.md`. Pick the live method by `capture-web.md` "Choose the browser". Write `evidence/<module>/` and its `actions.log`. After each module, update `coverage.md`, and write the module's findings file before starting the next module. An interrupted run resumes from `coverage.md`.
+5. **Passes.** Read only the evidence. For each pass, read the files in the table, one file at a time, and only the sections `references/source-map.md` marks `use`.
+6. **Cross-check** when both source and live evidence exist: `references/cross-check.md`.
+7. **Merge, rank, write.** Merge duplicate findings from different passes into one card, keeping all the evidence. Write `report.md`, `modules/<name>.md`, `findings.csv` and `coverage.md` as `references/report-format.md` says. Then pass the two gates in `references/report-format.md` ("Two gates before publishing"): the lint is mandatory and no card is published while it fails; then the cold read, which runs on every finding whatever its severity, so each one is understandable on a first read by someone who does not know the app or its code. Then run `python3 scripts/prune_evidence.py shingan-ui/`: it deletes every screenshot and data file that no finding cites, and keeps `actions.log`. Evidence is stored only for findings, so do not skip the prune.
+8. **Compare with the last run** if `shingan-ui/report.md` existed before this run. Before step 7 overwrites it, copy it to `shingan-ui/previous/report.md`; compare against that copy: count new, fixed and still open findings by `where` and title, and put the counts in the summary.
 
 ## Passes
 | Pass | Read |
@@ -48,7 +51,7 @@ The copied files were written as separate tools and some instructions in them fi
 - Performance cannot be judged from screenshots. Say "not profiled" unless a measurement exists.
 
 ## Large apps
-Work one module at a time and write each module's file before the next. Mark each screen Reviewed, Partly reviewed, Sampled or Not verified in `coverage.md`, with a note. Sample screens that share one template, and say how many were opened. Fast pass covers the main tasks of each module; do a deep pass on a module only when asked. Independent modules may go to helper agents when available, each writing only to its own module folder; merge their files at step 6.
+Work one module at a time and write each module's file before the next. Mark each screen Reviewed, Partly reviewed, Opened only, Sampled or Not verified in `coverage.md`, with a note; `references/report-format.md` says what each status needs. A page you only loaded is Opened only, never Sampled. Sample screens that share one template, and say how many were opened. Fast pass covers the main tasks of each module; do a deep pass on a module only when asked. Independent modules may go to helper agents when available, each writing only to its own module folder; merge their files at step 7.
 
 ## Output
 Everything goes to `shingan-ui/` in the user's project, in the layout `references/report-format.md` defines. Finish by showing the result in the chat, then point to the files. The chat message has, in this order:
@@ -57,5 +60,6 @@ Everything goes to `shingan-ui/` in the user's project, in the layout `reference
 3. A table of every Blocker and Major (up to 15 rows, worst first): `ID | Severity | Type | Where | Title`. If there are more, say how many are only in the report.
 4. For each Blocker, the first two steps to verify it by hand, so the reader can try it at once.
 5. What was not verified and why, in two or three lines.
-6. Where the full report is: `shingan-ui/report.md`, `modules/<name>.md`, `findings.csv`, `coverage.md`.
+6. **What I need from you:** one list of everything that blocked a stage or a screen (a role session, a recording, a test account), each once. Leave it out when nothing blocked.
+7. Where the full report is: `shingan-ui/report.md` (or `leads.md` for a source-only run), `modules/<name>.md`, `findings.csv`, `coverage.md`, `workflows.md`.
 Take every value from the report files, never from memory. Follow the same writing rules as the report (no emoji, none of the banned words).
