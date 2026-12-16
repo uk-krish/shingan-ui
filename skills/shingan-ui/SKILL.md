@@ -20,7 +20,7 @@ Modes: source only, live app only, both (preferred, it enables the cross-check).
 3. **Capture, one module at a time.** Code evidence and live evidence (`capture-web.md`, steps 2 and 3); measure every screen first, then use the app. Pick the live method by `capture-web.md` "Choose the browser". Write `evidence/<module>/` and its `actions.log`. After each module, update `coverage.md`, and write the module's findings file before starting the next module. An interrupted run resumes from `coverage.md`.
 4. **Passes.** Read only the evidence. For each pass, read the files in the table, one file at a time, and only the sections `references/source-map.md` marks `use`.
 5. **Cross-check** when both source and live evidence exist: `references/cross-check.md`.
-6. **Merge, rank, write.** Merge duplicate findings from different passes into one card, keeping all the evidence. Write `report.md`, `modules/<name>.md`, `findings.csv` and `coverage.md` as `references/report-format.md` says. Run `python3 scripts/lint_report.py shingan-ui/` and fix every problem it lists. Then run `python3 scripts/prune_evidence.py shingan-ui/`: it deletes every screenshot and data file that no finding cites, and keeps `actions.log`. Evidence is stored only for findings, so do not skip the prune.
+6. **Merge, rank, write.** Merge duplicate findings from different passes into one card, keeping all the evidence. Write `report.md`, `modules/<name>.md`, `findings.csv` and `coverage.md` as `references/report-format.md` says. Then pass the two gates in `references/report-format.md` ("Two gates before publishing"): the lint is mandatory and no card is published while it fails; then the cold read, which runs on every finding whatever its severity, so each one is understandable on a first read by someone who does not know the app or its code. Then run `python3 scripts/prune_evidence.py shingan-ui/`: it deletes every screenshot and data file that no finding cites, and keeps `actions.log`. Evidence is stored only for findings, so do not skip the prune.
 7. **Compare with the last run** if `shingan-ui/report.md` existed before this run. Before step 6 overwrites it, copy it to `shingan-ui/previous/report.md`; compare against that copy: count new, fixed and still open findings by `where` and title, and put the counts in the summary.
 
 ## Passes
@@ -53,8 +53,8 @@ Work one module at a time and write each module's file before the next. Mark eac
 ## Output
 Everything goes to `shingan-ui/` in the user's project, in the layout `references/report-format.md` defines. Finish by showing the result in the chat, then point to the files. The chat message has, in this order:
 1. One line: app, mode (source only, live, or both), capture method, date.
-2. Counts: Blocker, Major, Minor, and how many are Confirmed, Suspected or Not verified. If a previous run exists, add new, fixed and still open.
-3. A table of every Blocker and Major (up to 15 rows, worst first): `ID | Severity | Type | Where | Problem in one line`. If there are more, say how many are only in the report.
+2. Counts: Blocker, Major, Minor, and how many are Confirmed, Suspected or Not verified. One line on readability: how many cards the cold read flagged and rewrote, how many are still hard to read, and whether the reader was independent or a self-read. If a previous run exists, add new, fixed and still open.
+3. A table of every Blocker and Major (up to 15 rows, worst first): `ID | Severity | Type | Where | Title`. If there are more, say how many are only in the report.
 4. For each Blocker, the first two steps to verify it by hand, so the reader can try it at once.
 5. What was not verified and why, in two or three lines.
 6. Where the full report is: `shingan-ui/report.md`, `modules/<name>.md`, `findings.csv`, `coverage.md`.
