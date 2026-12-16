@@ -11,8 +11,11 @@ Same safety rules as `capture-web.md`: local and staging only, test accounts onl
 4. Repeat steps 2 and 3 at 375 and 1280 wide. Resize the window if the browser tool can; if it cannot, run only the widths it gives you and mark the other widths Not verified in `coverage.md`.
 5. Dark mode, 200% zoom, and the 768 and 1920 widths only in a deep pass, and only if the tool can set them; otherwise mark them Not verified with the reason. Do not guess from the light screenshot.
 6. Read the browser console and failed network requests if the tool shows them; save them as `<screen>-console-network.log`. If it does not, say so in `coverage.md`.
-7. Append a line to `evidence/<module>/actions.log` for every page load, click, key press and form submit, as `HH:MM:SS <what you did>`. There is no helper: write each line yourself, at the time you act.
+7. Append a line to `evidence/<module>/actions.log` for every page load, click, key press and form submit, as `HH:MM:SS <what you did>`. For every page load write exactly `open <full URL> at <width>px <light|dark>` (the lint uses this line to know a live check ran). There is no helper: write each line yourself, at the time you act.
 
 Then use the app the way `capture-web.md` step 3.3 says (empty, invalid and long input, refresh after a change, a screenshot about 300 ms after each click that sends a request, if the tool allows timing like that).
 
 Evidence from this mode is weaker than `probe_page.py` on viewports, dark mode and logs. Say in `coverage.md` which mode was used.
+
+## Driving a task
+For each task in `workflows.md`, walk its stages in order and run the drill set from `references/drill.md` on each. Use only actions the tool offers (click, type, upload a file from `make_fixture.py`, press a key, navigate, resize) and reads. If the tool cannot upload a file or hold a drag, mark that stage `Blocked: needs a recording` and go on. Write one `actions.log` line per check.

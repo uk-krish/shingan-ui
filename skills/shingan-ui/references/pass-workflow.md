@@ -5,7 +5,7 @@ A workflow gap is a place where a user cannot start, finish, confirm, undo or re
 Read only the evidence folder and the inventory. Do not capture again.
 
 ## Step 1: List the tasks
-From the inventory, list what users come to do in each module: sign in, pay, cancel, export, search, edit a record, invite a person. Take them from the menu items, the primary buttons and the forms. Give each task an ID and the role that does it.
+The task map in `workflows.md` is the list; add any task the capture showed that the map missed. Each task has the stages it was driven through. If the file is missing, build the list from the inventory: what users come to do in each module: sign in, pay, cancel, export, search, edit a record, invite a person. Take them from the menu items, the primary buttons and the forms. Give each task an ID and the role that does it.
 
 ## Step 2: Walk each task and answer
 For every task, answer from the evidence, and cite the action log line or the source line:

@@ -17,7 +17,8 @@ If you cannot answer a line from the card alone, write "CAN'T TELL: <what is mis
 
 def all_cards(folder):
     seen = {}
-    files = [os.path.join(folder, "report.md")] + [os.path.join(folder, "modules", f) for f in sorted(os.listdir(os.path.join(folder, "modules")))] if os.path.isdir(os.path.join(folder, "modules")) else [os.path.join(folder, "report.md")]
+    mods = [os.path.join(folder, "modules", f) for f in sorted(os.listdir(os.path.join(folder, "modules")))] if os.path.isdir(os.path.join(folder, "modules")) else []
+    files = [os.path.join(folder, "report.md"), os.path.join(folder, "leads.md")] + mods
     for f in files:
         if not os.path.exists(f): continue
         t = open(f, encoding="utf-8").read()

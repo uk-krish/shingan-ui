@@ -12,11 +12,13 @@ def prune(folder):
         for f in files:
             if f.endswith((".md", ".csv")): text += open(os.path.join(root, f), encoding="utf-8").read()
     cited = set(re.findall(r"evidence/[\w./-]+", text))
+    # a card may name a file by its short name after a full path (`cancel-network.log`)
+    names = set(re.findall(r"[\w.-]+\.(?:png|jpe?g|log|json|txt|webm|mp4|xml)\b", text))
     removed = []
     for root, _, files in os.walk(ev):
         for f in files:
             p = os.path.join(root, f); rel = "evidence/" + os.path.relpath(p, ev).replace(os.sep, "/")
-            if f == "actions.log" or rel in cited: continue
+            if f == "actions.log" or rel in cited or f in names: continue
             os.remove(p); removed.append(rel)
     for root, dirs, files in sorted(os.walk(ev), reverse=True):
         if not os.listdir(root) and root != ev: os.rmdir(root)
