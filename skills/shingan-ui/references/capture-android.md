@@ -46,7 +46,7 @@ Use `scripts/android_device.py` (device) and `scripts/android_checks.py` (checks
 | Scanner hit only | Suspected, and the card says it was not seen live |
 | Live capture that could not run | Not verified, with the reason |
 
-Severity comes from the catalog entry, raised one step when the control sits on a core task (sign-in, payment, navigation). Steps to verify are the catalog's `verify` steps, with the start state and the screen from `actions.log`. "Where" names the screen or activity, the resource id and the file and line. Evidence is stored only when a finding cites it (see `report-format.md`).
+Severity comes from the catalog entry, raised one step when the control sits on a core task (sign-in, payment, navigation). Steps to verify are the catalog's `verify` steps, with the start state and the screen from `actions.log`. "Where" names the screen and the visible label; the resource id and the file and line go in `Source`. Evidence is stored only when a finding cites it (see `report-format.md`).
 
 Wrap every device step in `try/except NotVerified as e` and write `e` as the reason; adb missing, adb timing out and a device dropping offline all arrive as `NotVerified`. If restoring dark mode or font scale fails, the message holds the one adb command that puts it back; give it to the user.
 

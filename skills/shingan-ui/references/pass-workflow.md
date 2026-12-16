@@ -21,7 +21,7 @@ For every task, answer from the evidence, and cite the action log line or the so
 Use the state-transition and exploratory techniques in `references/sources/app-qa-method/METHOD.md` (Phase 5) and its workflow and gap checklist (Phase 7): illegal jumps between states, double click, refresh while saving, back after submit, two tabs, session timeout.
 
 ## Step 3: Record each gap as a finding type
-Use exactly one of these types in the finding's title prefix:
+Name exactly one of these gap types in `Found by` (for example `workflow pass, no-confirmation`). The title says what the user experiences, never the type name:
 - `dead-end`: a step with no way forward and no way back, such as a success page with no link or menu.
 - `no-confirmation`: a destructive or costly action runs at once with no confirmation.
 - `no-undo`: an action cannot be reversed and the user is not told.
