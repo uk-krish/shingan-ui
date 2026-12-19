@@ -142,8 +142,9 @@ def platform(folder):
 
 def load_run(folder):
     try:
-        with open(os.path.join(folder, "run.json"), encoding="utf-8") as f: return json.load(f)
+        with open(os.path.join(folder, "run.json"), encoding="utf-8") as f: run = json.load(f)
     except (OSError, ValueError): return None
+    return run if isinstance(run, dict) else None
 
 def gate_problems(folder, wf_text, run):
     """Web live runs: every task driven to the end, or stopped where and why the rules allow."""
@@ -159,7 +160,9 @@ def gate_problems(folder, wf_text, run):
             if not num: out.append(where + " has no number"); continue
             if stop_at is not None and st != "Not applicable (stopped earlier)":
                 out.append(where + " comes after a stop; mark it 'Not applicable (stopped earlier)'"); continue
-            if st == "Not started": out.append(where + " is Not started; drive it or mark it Blocked")
+            if st == "Not applicable (stopped earlier)":
+                if stop_at is None: out.append(where + " says stopped earlier but no earlier stage stopped")
+            elif st == "Not started": out.append(where + " is Not started; drive it or mark it Blocked")
             elif st.startswith("Stopped by rule"):
                 if not _stopped(st): out.append(where + " has an unknown stop reason; use 'Stopped by rule: <reason>' with one of: " + "; ".join(STOP_REASONS))
                 elif i < len(stages) - 1: stop_at = i
@@ -185,12 +188,13 @@ def data_problems(folder, run, report_texts):
     out, log, rs = [], _logs(folder), ledger.rows(folder)
     finals = FINAL_LINE.findall(log)
     for task, stage in finals:
-        if not any(r["Task"] == task and r["Stage"] == stage for r in rs): out.append("final press %s %s has no row in created-records.md" % (task, stage))
+        if not any(r["Task"] == task and _stage_no(r["Stage"]) == _stage_no(stage) for r in rs): out.append("final press %s %s has no row in created-records.md" % (task, stage))
     for rid in DELETE_LINE.findall(log):
         if not any(r["ID"] == rid and r["Deleted by run"] == "yes (app Delete)" for r in rs): out.append("delete %s has no row marked 'yes (app Delete)' in created-records.md" % rid)
     if finals and run is not None:
         need = "disposable" if run.get("host") == "local" else "allow_records"
-        if run.get("answers", {}).get(need) != "yes": out.append("final button pressed without the check-screen answer (%s: yes)" % need)
+        answers = run.get("answers") if isinstance(run.get("answers"), dict) else {}
+        if answers.get(need) != "yes": out.append("final button pressed without the check-screen answer (%s: yes)" % need)
     for rel, t in report_texts:
         for gid, body, conf in cards(t):
             if conf.lower() == "confirmed" and GUESSED in body: out.append("%s %s: a broken rule drafted by the skill cannot be Confirmed" % (rel, gid))
@@ -210,6 +214,11 @@ def data_problems(folder, run, report_texts):
             if not line.startswith("|") or len(cells) != 5 or cells[0] == "Task" or set(cells[0]) <= {"-"}: continue
             if cells[4].lower() in ("", "none"): out.append("coverage.md: checked row '%s %s' has no evidence" % (cells[0], cells[1]))
     return out
+
+def _stage_no(v):
+    """'s3', '3' and '3 Save' all name stage 3."""
+    m = re.match(r"s?0*(\d+)", v.strip())
+    return int(m.group(1)) if m else None
 
 def _read(path):
     with open(path, encoding="utf-8") as f: return f.read()

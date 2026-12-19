@@ -24,7 +24,10 @@ def init(folder, host, scope, attended, now=None):
     if host not in HOSTS: raise ValueError("host must be local or staging")
     if os.path.exists(_path(folder)):
         run = load(folder)
-        if run["ended"] != "finished": return run["run_id"]
+        if run.get("ended") != "finished":
+            if (run.get("host"), run.get("scope")) != (host, scope):
+                raise ValueError("unfinished run %s on %s (scope %s); continue it or end it first" % (run.get("run_id"), run.get("host"), run.get("scope")))
+            return run["run_id"]
     rid = (now or datetime.now()).strftime("%Y%m%d-%H%M")
     _save(folder, {"run_id": rid, "tag": "SHINGAN-TEST-" + rid, "scope": scope, "host": host, "attended": bool(attended),
                    "answers": {}, "timings": [], "ended": "in progress"})
@@ -49,7 +52,9 @@ def estimate(stages_left, timings):
 
 if __name__ == "__main__":
     cmd, folder, *rest = sys.argv[1:]
-    if cmd == "init": print(init(folder, rest[0], rest[1], rest[2] == "yes"))
+    if cmd == "init":
+        try: print(init(folder, rest[0], rest[1], rest[2] == "yes"))
+        except ValueError as e: sys.exit(str(e))
     elif cmd == "answer": answer(folder, rest[0], rest[1])
     elif cmd == "time": add_timing(folder, rest[0])
     elif cmd == "estimate": print("about %d–%d minutes" % estimate(int(rest[0]), load(folder)["timings"]))

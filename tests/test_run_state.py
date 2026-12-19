@@ -42,3 +42,10 @@ class RunState(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ReviewFixes(unittest.TestCase):
+    def test_unfinished_run_with_other_host_refused(self):  # I3
+        with tempfile.TemporaryDirectory() as d:
+            run_state.init(d, "local", "all", True, now=T1)
+            with self.assertRaises(ValueError) as e: run_state.init(d, "staging", "all", True, now=T2)
+            self.assertIn("unfinished run 20261219-1805 on local", str(e.exception))
