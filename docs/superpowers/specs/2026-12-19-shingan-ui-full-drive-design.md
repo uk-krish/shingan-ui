@@ -42,7 +42,7 @@ The user's goal: test the whole app, or one module, the way a careful tester wou
 | | What | Trade-off |
 |---|---|---|
 | A | Change the written instructions only | About 1 day. 2.4.0 already had the instruction and still skipped stages, so this would not fix the complaint. |
-| **B (picked)** | Instructions plus small scripts and lint rules that force completion: a progress file, a completion gate, a data ledger, a backup check, resume | About 2–3 days with tests. The skill cannot quietly skip a stage, and the change reuses `workflows.md`, `actions.log`, `created-records.md` and the lint. |
+| **B (picked)** | Instructions plus small scripts and lint rules that force completion: a progress file, a completion gate, a data ledger, resume | About 2–3 days with tests. The skill cannot quietly skip a stage, and the change reuses `workflows.md`, `actions.log`, `created-records.md` and the lint. |
 | C | A Playwright robot that clicks every screen and fills every form, with the model only judging results | Most thorough. A large build that breaks easily across apps, and it overlaps Playwright's own planner agent. Too much for now. |
 
 The user picked B. The deciding reason: stages were skipped because nothing stopped the skill from moving on, and B adds that stop.
@@ -118,7 +118,7 @@ In the lint, in addition to the 2.4.0 checks:
 - After the first finished task, the skill measures its real time per stage and updates the range in the progress file. The chat summary reports the real time taken.
 
 ### Progress and continuing later
-- `workflows.md` is the progress record (stage statuses). A small run file next to it holds: run id, scope, host type, check-screen answers, backup path, per-stage timings, and how the run ended (finished, interrupted, narrowed).
+- `workflows.md` is the progress record (stage statuses). A small run file next to it holds: run id, scope, host type, check-screen answers, per-stage timings, and how the run ended (finished, interrupted, narrowed).
 - "Continue" reads both files and starts at the first stage that is `Not started`. It does not redo `Driven` stages, and it reuses the same run id and tag so the ledger stays one list.
 
 ### Live-only (no source) runs
@@ -133,7 +133,7 @@ In the lint, in addition to the 2.4.0 checks:
 - `references/report-format.md`: completion line, `rules.md`, `created-records.md` columns, `source: not given`.
 - `scripts/lint_report.py`: completion gate checks.
 - `scripts/make_fixture.py`: tag argument.
-- New script(s): data ledger append, backup check, progress and estimate update. Names and split are the builder's call.
+- New script(s): data ledger append, progress and estimate update. Names and split are the builder's call.
 - `tests/` at the repo top level: tests for every new lint rule and script.
 - Both plugin.json versions: 2.5.0. README: what changed.
 
