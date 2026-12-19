@@ -52,3 +52,19 @@ class Data(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ReviewFixes(unittest.TestCase):
+    def test_run_json_not_an_object(self):  # C1
+        out = lint(**{"evidence/main/actions.log": FINAL, "created-records.md": records(), "run.json": "[]"})
+        self.assertIn("run.json missing or unreadable", out)
+
+    def test_answers_not_an_object(self):  # C1
+        bad = json.dumps({"run_id": "x", "tag": "t", "host": "local", "answers": [], "ended": "finished"})
+        out = lint(**{"evidence/main/actions.log": FINAL, "created-records.md": records(), "run.json": bad})
+        self.assertIn("final button pressed without the check-screen answer", out)
+
+    def test_ledger_stage_number_forms_match(self):  # I2
+        for stage in ("3", "3 Save", "s3"):
+            log = LOG + '10:00:10 T-01 s3 final "Save" -> saved\n'
+            out = lint(**{"evidence/main/actions.log": log, "created-records.md": records(stage=stage), "run.json": run(disposable="yes")})
+            self.assertNotIn("has no row in created-records.md", out, stage)

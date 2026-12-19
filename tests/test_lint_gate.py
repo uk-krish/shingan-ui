@@ -84,3 +84,8 @@ class Gate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ReviewFixes(unittest.TestCase):
+    def test_stopped_earlier_needs_an_earlier_stop(self):  # I1
+        w = wf(("1 Fill the form", "Not applicable (stopped earlier)"), ("2 Save", "Not applicable (stopped earlier)"))
+        self.assertIn("stage '1 Fill the form' says stopped earlier but no earlier stage stopped", lint(**{"workflows.md": w}))

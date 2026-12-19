@@ -51,7 +51,7 @@ On Android the same checks map to: tap, system Back, rotate the device, kill and
 ## Test data (web)
 - **Through the screens only.** Never change the database directly: no inserts, no queries that change data, no backup commands. Create what a task needs by using the app, as a user would. A state the screens cannot make is `Blocked: needs data the screens cannot create (<what>)`.
 - **Tagged.** Every text you type starts with the run tag `SHINGAN-TEST-<run id>` (`run.json`). Generate files with `python3 scripts/make_fixture.py <kind> <variant> <out_dir> <tag>`. Kinds: `csv`, `xlsx`, `png`, `pdf`, `txt`. Variants: `valid`, `bad_row`, `empty`, `long`. Upload only a file you generated or one the user supplied.
-- **Listed at once.** The moment a record is created, run `python3 scripts/ledger.py add shingan-ui <task> <stage> "<what>" "<where it shows>" "<how to remove>"`.
+- **Listed at once.** The moment a record is created, run `python3 scripts/ledger.py add shingan-ui <task> s<N> "<what>" "<where it shows>" "<how to remove>"`.
 - **Only our own records.** Edit or delete only records the ledger lists. Pressing the app's own Delete on such a record is allowed; then run `python3 scripts/ledger.py deleted shingan-ui <D-id>`. Never touch any other record.
 - **No cleanup.** Leave the test data in place. The report's "Data added" list tells the user how to remove it.
 
