@@ -21,8 +21,11 @@ shingan-ui/
 ```
 # Gap report: <app>
 Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <fast pass | deep pass>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.6.3>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.7.0>
 Previous run: <date or none>
+Charter: <the one task the user named; leave this line out for a full run>
+Round <N>: <what this round found, for example "5 findings, 1 new"> (once findings-ledger.csv exists)
+Next round: <the hint rounds.py printed>
 
 ## Summary
 <N> findings: <n> Blocker, <n> Major, <n> Minor

@@ -40,6 +40,7 @@ def style_mismatches(screens):
         for role in {s["role"] for s in rows}:
             for prop in PROPS | SIZED.get(role, set()):
                 vals = [str(s[prop]) for s in rows if s["role"] == role and prop in s]
+                if prop == "lineHeight": vals = [v for v in vals if v not in ("normal", "0px")]  # keyword and zero cannot be compared with px
                 if vals: per[(role, prop)][sid] = Counter(vals).most_common(1)[0][0]
     out = []
     for (role, prop), by in sorted(per.items()):
@@ -50,6 +51,22 @@ def style_mismatches(screens):
         odd = [{"value": v, "screens": sorted(s for s, x in by.items() if x == v)} for v in sorted(set(by.values()) - {major})]
         odd = [o for o in odd if len(o["screens"]) == 1 or len(o["screens"]) / n <= ODD]
         if odd: out.append({"role": role, "prop": prop, "majority": major, "majority_screens": cnt, "odd": odd})
+    return out
+
+def scale(screens):
+    """Too many type sizes, families or weights over all screens, and sizes 1px apart that are both used on 3+ screens."""
+    sizes, fams, weights = defaultdict(set), set(), set()
+    for sid, views in screens.items():
+        for st in (views.get(1280) or {}).get("styles", []):
+            m = re.match(r"([\d.]+)px", str(st.get("fontSize", "")))
+            if m: sizes[float(m.group(1))].add(sid)
+            if st.get("fontFamily"): fams.add(str(st["fontFamily"]).split(",")[0].strip(" \"'").lower())
+            if st.get("fontWeight"): weights.add(str(st["fontWeight"]))
+    out = []
+    for name, vals, limit in (("text sizes", sorted(sizes), 7), ("font families", sorted(fams), 2), ("font weights", sorted(weights), 4)):
+        if len(vals) > limit: out.append({"kind": name, "count": len(vals), "limit": limit, "values": [str(v) for v in vals]})
+    close = [[a, b] for a in sizes for b in sizes if b - a == 1 and len(sizes[a]) >= 3 and len(sizes[b]) >= 3]
+    if close: out.append({"kind": "sizes 1px apart", "count": len(close), "limit": 0, "values": ["%gpx and %gpx" % tuple(c) for c in sorted(close)]})
     return out
 
 def _rgb(c):
@@ -149,6 +166,7 @@ def compare(root):
         "has_1280": any(1280 in v for v in sc.values()),
         "style_mismatches": style_mismatches(sc),
         "near_colors": near_colors(sc),
+        "scale": scale(sc),
         "failed_fonts": [{"family": i["family"], "screens": i["screens"]} for i in _collect(sc, lambda d: [{"family": f} for f in d.get("fonts", {}).get("failed", [])], lambda i: i["family"])],
         "leftovers": lefts,
         "broken_images": [{"id": i["id"], "screens": i["screens"]} for i in _collect(sc, lambda d: d.get("images", {}).get("broken", []), lambda i: i["id"])],
@@ -166,6 +184,8 @@ def lines(r):
     out = ["%s %s: %s on %d screens; %s" % (m["role"], m["prop"], m["majority"], m["majority_screens"],
            "; ".join("%s on %s" % (o["value"], ", ".join(o["screens"])) for o in m["odd"])) for m in r["style_mismatches"]]
     out += ["near-duplicate colours: %s and %s" % tuple(p) for p in r["near_colors"]]
+    out += ["too many %s: %d (limit %d): %s" % (x["kind"], x["count"], x["limit"], ", ".join(x["values"])) if x["limit"] else
+            "type sizes 1px apart, both used on 3+ screens: %s" % ", ".join(x["values"]) for x in r["scale"]]
     out += ["font failed to load: %s on %s" % (f["family"], ", ".join(f["screens"])) for f in r["failed_fonts"]]
     out += ["leftover text '%s' in \"%s\" on %s" % (l["match"], l["text"], ", ".join(l["screens"])) for l in r["leftovers"]]
     out += ["broken image %s on %s" % (i["id"], ", ".join(i["screens"])) for i in r["broken_images"]]

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run file for a shingan-ui drive: <folder>/run.json.
 Usage:
-  run_state.py init <folder> <local|staging> <scope> <yes|no>   prints the run id (an unfinished run is resumed)
-  run_state.py answer <folder> <key> <value>                    a check-screen answer (disposable, shared, notify, allow_records)
+  run_state.py init <folder> <local|staging> <scope> <yes|no> <url>   prints the run id (an unfinished run is resumed only for the same host, scope and site)
+  run_state.py answer <folder> <key> <yes|no>                   a check-screen answer; key is disposable, shared, notify or allow_records
   run_state.py time <folder> <seconds>                          time one stage took
   run_state.py estimate <folder> <stages_left>                  prints "about X–Y minutes"
   run_state.py end <folder> <finished|interrupted|narrowed>"""
@@ -10,6 +10,7 @@ import json, math, os, shutil, sys
 from datetime import datetime
 
 HOSTS, ENDS = ("local", "staging"), ("finished", "interrupted", "narrowed")
+ANSWERS = ("disposable", "shared", "notify", "allow_records")
 
 def _path(folder): return os.path.join(folder, "run.json")
 
@@ -18,24 +19,27 @@ def load(folder):
 
 def _save(folder, run):
     os.makedirs(folder, exist_ok=True)
-    with open(_path(folder), "w", encoding="utf-8") as f: json.dump(run, f, indent=2)
+    tmp = _path(folder) + ".tmp"  # write then rename, so a crash never leaves a half-written run.json
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(run, f, indent=2)
+    os.replace(tmp, _path(folder))
 
-def init(folder, host, scope, attended, now=None):
+def init(folder, host, scope, attended, site=None, now=None):
     if host not in HOSTS: raise ValueError("host must be local or staging")
     if os.path.exists(_path(folder)):
         run = load(folder)
-        if run.get("ended") != "finished":
-            if (run.get("host"), run.get("scope")) != (host, scope):
-                raise ValueError("unfinished run %s on %s (scope %s); continue it or end it first" % (run.get("run_id"), run.get("host"), run.get("scope")))
+        if run.get("ended") not in ("finished", "narrowed"):  # a narrowed run is over
+            if (run.get("host"), run.get("scope"), run.get("site")) != (host, scope, site):
+                raise ValueError("unfinished run %s on %s (scope %s, site %s); continue it or end it first" % (run.get("run_id"), run.get("host"), run.get("scope"), run.get("site")))
             return run["run_id"]
-    rid = (now or datetime.now()).strftime("%Y%m%d-%H%M")
+    rid = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
     if os.path.exists(os.path.join(folder, "findings.csv")):  # a new run replays every finding the last one made
         shutil.copyfile(os.path.join(folder, "findings.csv"), os.path.join(folder, "previous-findings.csv"))
-    _save(folder, {"run_id": rid, "tag": "SHINGAN-TEST-" + rid, "scope": scope, "host": host, "attended": bool(attended),
+    _save(folder, {"run_id": rid, "tag": "SHINGAN-TEST-" + rid, "scope": scope, "host": host, "site": site, "attended": bool(attended),
                    "answers": {}, "timings": [], "ended": "in progress"})
     return rid
 
 def answer(folder, key, value):
+    if key not in ANSWERS or value not in ("yes", "no"): raise ValueError("answer must be one of %s with yes or no" % ", ".join(ANSWERS))
     run = load(folder); run["answers"][key] = value; _save(folder, run)
 
 def add_timing(folder, seconds):
@@ -55,9 +59,11 @@ def estimate(stages_left, timings):
 if __name__ == "__main__":
     cmd, folder, *rest = sys.argv[1:]
     if cmd == "init":
-        try: print(init(folder, rest[0], rest[1], rest[2] == "yes"))
+        try: print(init(folder, rest[0], rest[1], rest[2] == "yes", rest[3] if len(rest) > 3 else None))
         except ValueError as e: sys.exit(str(e))
-    elif cmd == "answer": answer(folder, rest[0], rest[1])
+    elif cmd == "answer":
+        try: answer(folder, rest[0], rest[1])
+        except ValueError as e: sys.exit(str(e))
     elif cmd == "time": add_timing(folder, rest[0])
     elif cmd == "estimate": print("about %d–%d minutes" % estimate(int(rest[0]), load(folder)["timings"]))
     elif cmd == "end": end(folder, rest[0])

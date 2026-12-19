@@ -67,3 +67,22 @@ class Probe(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class HostRules(unittest.TestCase):
+    def test_env_one_trusts_no_host(self):
+        self.assertFalse(probe_page.host_ok("https://app.example.com/", {"SHINGAN_STAGING": "1"}))
+
+    def test_named_hosts_and_intake_host(self):
+        self.assertTrue(probe_page.host_ok("https://a.example.com/x", {"SHINGAN_STAGING": "a.example.com, b.example.com"}))
+        self.assertFalse(probe_page.host_ok("https://c.example.com/", {"SHINGAN_STAGING": "a.example.com"}))
+        self.assertTrue(probe_page.host_ok("https://stg.example.com/", {}, {"stg.example.com"}))
+        self.assertFalse(probe_page.host_ok("https://evil.com\\@stg.example.com/", {}, {"stg.example.com"}))
+
+    def test_intake_host_read_from_run_json_only_for_staging(self):
+        import json, os, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ev = os.path.join(d, "evidence", "main"); os.makedirs(ev)
+            json.dump({"host": "staging", "site": "https://stg.example.com/app"}, open(os.path.join(d, "run.json"), "w"))
+            self.assertEqual(probe_page.intake_hosts(ev), {"stg.example.com"})
+            json.dump({"host": "local", "site": "https://stg.example.com/app"}, open(os.path.join(d, "run.json"), "w"))
+            self.assertEqual(probe_page.intake_hosts(ev), set())
