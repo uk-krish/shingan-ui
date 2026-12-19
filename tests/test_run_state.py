@@ -91,3 +91,28 @@ class Release27(unittest.TestCase):
     def test_no_temp_file_left(self):
         run_state.init(self.d, "local", "all", True, now=T1)
         self.assertEqual(sorted(os.listdir(self.d)), ["run.json"])
+
+class SameSite(unittest.TestCase):
+    def test_same_origin_resumes(self):
+        with tempfile.TemporaryDirectory() as d:
+            rid = run_state.init(d, "local", "all", True, "http://localhost:3000", now=T1)
+            for u in ("http://localhost:3000/", "HTTP://LocalHost:3000/patients?x=1"):
+                self.assertEqual(run_state.init(d, "local", "all", True, u, now=T2), rid)
+
+    def test_default_port_is_same_origin(self):
+        with tempfile.TemporaryDirectory() as d:
+            rid = run_state.init(d, "staging", "all", True, "https://stg.example.com", now=T1)
+            self.assertEqual(run_state.init(d, "staging", "all", True, "https://stg.example.com:443/app", now=T2), rid)
+
+    def test_other_origin_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            run_state.init(d, "local", "all", True, "http://localhost:3000", now=T1)
+            for u in ("http://127.0.0.1:3000", "http://localhost:3001", "https://localhost:3000"):
+                with self.assertRaises(ValueError): run_state.init(d, "local", "all", True, u, now=T2)
+
+    def test_old_run_json_without_site_asks_the_user(self):
+        with tempfile.TemporaryDirectory() as d:
+            run_state.init(d, "local", "all", True, now=T1)
+            r = run_state.load(d); del r["site"]; run_state._save(d, r)
+            with self.assertRaises(ValueError) as e: run_state.init(d, "local", "all", True, "http://localhost:3000", now=T2)
+            self.assertIn("no site", str(e.exception))

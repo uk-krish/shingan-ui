@@ -8,9 +8,16 @@ Usage:
   run_state.py end <folder> <finished|interrupted|narrowed>"""
 import json, math, os, shutil, sys
 from datetime import datetime
+from urllib.parse import urlparse
 
 HOSTS, ENDS = ("local", "staging"), ("finished", "interrupted", "narrowed")
 ANSWERS = ("disposable", "shared", "notify", "allow_records")
+
+def origin(url):
+    """scheme://host:port in lower case, default port filled in; None for no URL. A path or trailing slash never counts."""
+    if not url: return None
+    u = urlparse(url); port = u.port or {"http": 80, "https": 443}.get(u.scheme)
+    return "%s://%s:%s" % (u.scheme, (u.hostname or "").lower(), port)
 
 def _path(folder): return os.path.join(folder, "run.json")
 
@@ -28,7 +35,9 @@ def init(folder, host, scope, attended, site=None, now=None):
     if os.path.exists(_path(folder)):
         run = load(folder)
         if run.get("ended") not in ("finished", "narrowed"):  # a narrowed run is over
-            if (run.get("host"), run.get("scope"), run.get("site")) != (host, scope, site):
+            if "site" not in run and site:
+                raise ValueError("unfinished run %s has no site in run.json; ask the user to continue it or end it first" % run.get("run_id"))
+            if (run.get("host"), run.get("scope"), origin(run.get("site"))) != (host, scope, origin(site)):
                 raise ValueError("unfinished run %s on %s (scope %s, site %s); continue it or end it first" % (run.get("run_id"), run.get("host"), run.get("scope"), run.get("site")))
             return run["run_id"]
     rid = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
