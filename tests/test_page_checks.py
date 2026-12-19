@@ -13,6 +13,8 @@ PAGE = """<html><head><style>body{font-family:Arial} .alt{font-family:'Courier N
 <p>Seen on 19/12/2026 and 2026-12-20 and Dec 21, 2026</p><p>Fee ₹1,200.00 or Rs 500</p>
 <img id="broken" src="data:image/png;base64,AAAA" width="40" height="40" alt="x">
 <img id="stretched" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='50'></svg>" style="width:100px;height:100px" alt="y">
+<pre>if (x === null) return undefined; // TODO</pre><p>Version 1.4.12 call 06.12.34.56.78</p>
+<img id="lazy" data-src="/x.png" width="40" height="40" alt="z">
 <a href="/patients">Patients</a><a href="https://other.example.com/x">Other</a>
 <button>Save Changes</button><button>Delete patient</button><label>Name <input type="text"></label>
 </body></html>"""
@@ -35,6 +37,15 @@ class PageChecks(unittest.TestCase):
         hits = {l["match"] for l in self.r["leftovers"]}
         self.assertTrue({"undefined", "NaN", "{{name}}", "Lorem ipsum"} <= hits, hits)
         self.assertFalse(any("nullable" in l["text"] for l in self.r["leftovers"]))
+
+    def test_code_blocks_not_leftovers(self):
+        self.assertFalse(any("x === null" in l["text"] for l in self.r["leftovers"]))
+
+    def test_version_and_phone_not_dates(self):
+        self.assertFalse(any("1.4" in d or "06.12" in d for d in self.r["formats"]["dates"]), self.r["formats"]["dates"])
+
+    def test_lazy_placeholder_not_broken(self):
+        self.assertNotIn("lazy", [i["id"] for i in self.r["images"]["broken"]])
 
     def test_broken_and_stretched_images(self):
         self.assertIn("broken", [i["id"] for i in self.r["images"]["broken"]])
