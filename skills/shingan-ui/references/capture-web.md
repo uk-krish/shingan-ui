@@ -7,7 +7,9 @@ Ask for what is missing, in one message:
 1. Source folder path (optional).
 2. App URL (optional).
 3. How to reach screens behind a login. Never ask for a password in chat. Either the user signs in once themselves in a browser and saves a Playwright storage-state file (`context.storage_state(path=...)`), which you pass as the 4th argument of `scripts/probe_page.py`; or the user does not provide one and gated screens are Not verified. Say which role the session has.
-4. Scope: all modules, or the named ones. Depth: fast pass (default) or deep pass.
+4. Scope: the whole app, or the named modules. Depth: fast pass (default) or deep pass. A live web run is a full drive (`SKILL.md`).
+5. Host type: local or staging.
+6. `attended`: will the user be there to answer the check screen? `yes` by default. Say `no` for a scheduled or unattended run.
 
 At least one of source folder and URL is required. Modes: source only, live app only, both (preferred).
 
@@ -44,6 +46,21 @@ For each module, act as three people: a first-time user, a returning user in a h
 3. **Use the app.** Drive every task in `workflows.md` with the drill set in `references/drill.md`. Click, type and submit through Playwright (see `references/sources/generic-ui-tells/reference/profiles.md` for the launch lines). For every click that sends a network request, take a screenshot about 300 ms after the click to see the loading state. Try empty, invalid and long input. Refresh after a state change. Log each action with `log_action` (`from probe_page import log_action`, run from `scripts/`), as `report-format.md` describes.
 
 If the live app cannot be opened, say so and mark live checks Not verified.
+
+## Check screen
+After the walk-through, show one message, in this order, and save every answer with `python3 scripts/run_state.py answer shingan-ui <key> <yes|no>`:
+```
+Scope:      <module or whole app> (<N> workflows, <M> steps)
+Estimate:   about X–Y minutes (updates during the run)
+Rules I drafted: (per workflow; fix, add, or say OK)
+Test data:  records will be tagged SHINGAN-TEST-<run id>
+Staging only: Is this app shared with other people? (shared)
+              Can it send real emails, SMS, notifications or payments? (notify)
+              May I add test records? (allow_records)
+Local only:  Is this database disposable, or have you made a backup? (disposable)
+Reply: Go / narrow the scope / rule fixes
+```
+With `attended: no`, show it in your output and go on at once: drafted rules stay `(guessed)`, no answer is saved, so no final button is pressed, and the report says so. With `attended: yes`, wait for the reply. There is no timeout. If the user narrows the scope, mark the dropped tasks `Blocked: not reached in this run` and set the run's end to `narrowed` when it finishes.
 
 ## After capture
 Update `coverage.md`. Then run the passes in `SKILL.md`. No pass captures again; if a pass needs something not captured, add it to the evidence folder through this step and log the action.
