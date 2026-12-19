@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.5.0-2563eb)
+![version](https://img.shields.io/badge/version-2.6.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -14,9 +14,10 @@
 
 - **Bugs**: wrong results, errors, things that break after Save or Submit
 - **Workflow gaps**: dead ends, lost data on Back or refresh, no confirmation, no undo, steps a role cannot reach
-- **UI and UX issues**: layout, spacing, contrast, small tap targets, mobile width, dark mode, unclear messages
+- **UI and UX issues**: layout, spacing, contrast, small tap targets, phone, tablet and desktop width, dark mode, unclear messages
+- **Inconsistencies across screens**: the same kind of title, text, button or icon in a different font, size, colour or shape on some screens; near-duplicate colours; fonts that failed to load; the same action under two names; dates or money in mixed formats; missing hover or focus styles
 - **Accessibility**: missing labels, keyboard order, focus, screen reader problems
-- **Missing or half-done features**: empty states, missing loading or error states, buttons that do nothing
+- **Missing or half-done features**: empty states, missing loading or error states, buttons that do nothing, `undefined`, `NaN`, `Lorem ipsum` or `{{name}}` showing on screen, broken images, dead links
 
 Every finding comes with steps a person can follow to see it, and evidence from the run.
 
@@ -229,6 +230,7 @@ Everything goes into a `shingan-ui/` folder in your project.
 | `created-records.md` | every test record the run added, and how to remove it |
 | `run.json` | run id, tag, scope, your check-screen answers, timings |
 | `evidence/<module>/` | the screenshots that findings cite, and `actions.log` (every action, in order) |
+| `evidence/consistency.json` | the cross-screen comparison: odd-one-out styles, leftovers, broken images, dead links, wording and format mixes |
 
 ## Reading the report
 
@@ -293,7 +295,8 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 
 | Version | What changed |
 |---|---|
-| **2.5.0** | **Full drive**: every workflow to the last step, test data through the screens only, check screen, rules for right answers, data added list, continue later, lint completion gate |
+| **2.6.0** | **Consistency**: style inventory on every screen and a cross-screen odd-one-out comparison (fonts, sizes, colours, buttons, icons), leftover text (`undefined`, `NaN`, `Lorem ipsum`…), broken and stretched images, dead links, hover and focus checks, wording and date or money format mixes, tablet width by default |
+| 2.5.0 | **Full drive**: every workflow to the last step, test data through the screens only, check screen, rules for right answers, data added list, continue later, lint completion gate |
 | 2.4.0 | Deep drill: task map, 10-check drill on every step, honest coverage statuses, leads for source-only runs, fixture maker |
 | 2.3.0 | Readable findings: the finding card, the lint and the cold read |
 | 2.2 | Flutter workflow rules F09 to F13 |
