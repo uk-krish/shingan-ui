@@ -10,7 +10,11 @@ shingan-ui/
   coverage.md        every screen with a status
   modules/<name>.md  all finding cards for one module
   evidence/<module>/ screenshots, logs, actions.log
-  findings.csv       one row per finding
+  findings.csv       one row per finding (live runs only)
+  workflows.md       every task and stage with a status
+  rules.md           the rules each task is checked against
+  created-records.md every test record the run added (web)
+  run.json           run id, tag, scope, host, check-screen answers, timings, how the run ended
 ```
 
 ## report.md top
@@ -21,6 +25,7 @@ Previous run: <date or none>
 
 ## Summary
 <N> findings: <n> Blocker, <n> Major, <n> Minor
+Driven to the end: <n> of <m> tasks (<what stopped the rest, one short clause each>)
 Coverage: <n> of <n> screens reviewed, <n> partly reviewed, <n> opened only, <n> sampled, <n> not verified (see coverage.md)
 Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
 
@@ -29,7 +34,11 @@ Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
 
 ## All findings, ranked
 | ID | Severity | Confidence | Type | Module | Title | Where |
+
+## Data added
+<n> test records are still in the app, tagged SHINGAN-TEST-<run id>. Each row of created-records.md says where it shows and how to remove it. The skill does not remove them.
 ```
+The completion line is required in a web live run, and its numbers must match `workflows.md` (the lint checks them).
 Rank by severity, then confidence (Confirmed first), then module. Put the full card of every Blocker in report.md; all other cards go in `modules/<name>.md`.
 
 ## Finding card
@@ -61,7 +70,9 @@ Type is ui, ux, workflow or accessibility. A module file may hold a one-line poi
 ## workflows.md, leads.md and created-records.md
 - `workflows.md`: one section per task and one row per stage, written before capture and kept up to date. Stage status is `Driven`, `Stopped by rule`, `Blocked: <what is needed>` or `Not applicable`. The lint checks the format. `drill.md` has the example.
 - `leads.md`: a source-only run (no live check, so no `open` or `launch` line in any `actions.log`) writes its cards here, in the same card format with Status `From source only`, and no `report.md` or `findings.csv`. The lint rejects a `report.md` with no live check. A lead that a later live run confirms becomes a finding in `report.md`.
-- `created-records.md`: only with `allow-staging`. Every record the run created: task, what, where it shows, how to remove it.
+- `created-records.md`: web runs write it with `scripts/ledger.py` the moment a record is created (Android: only with `allow-staging`). Header exactly `| ID | Task | Stage | What | Where it shows | Tag | How to remove | Deleted by run |`. Every `final` line in `actions.log` needs a row with the same task and stage; every `delete D-NN` line needs that row marked `yes (app Delete)`.
+- `rules.md`: `## T-NN <task name>`, then one rule per line, each ending `(yours)` or `(guessed)`.
+- `run.json`: written only by `scripts/run_state.py`.
 
 ## Readable findings
 The title and the reader-facing fields follow these rules. They are the reason a finding can be understood without opening the source.
@@ -118,7 +129,13 @@ Header with run line and totals. Table: `Module | Screen | Status | Note`. Statu
 | Not verified | it could not be reached | give the reason and what is needed |
 | Not started | not looked at yet | |
 
-Dark mode, 200% zoom and a screen reader are an extra tick in the note, never needed for Reviewed. End with a "Not checked" list (performance not profiled, platforms out of scope, detectors skipped).
+When no source folder was given, the note's source part reads `source: not given`, and that counts for Reviewed. Dark mode, 200% zoom and a screen reader are an extra tick in the note, never needed for Reviewed. Then a table of what was checked and held, facts only:
+```
+## Checked, no problem found
+| Task | Stage or rule | What was checked | Result | Evidence |
+| T-03 | Total = sum of items | total after adding 2 items | correct (300) | evidence/invoice/actions.log 14:02 |
+```
+Every row needs evidence. No praise words; nothing from this table goes in `report.md`. End with a "Not checked" list (performance not profiled, platforms out of scope, detectors skipped).
 
 ## findings.csv
 Header exactly: `id,type,module,severity,confidence,title,where,source_file,evidence,found_by`

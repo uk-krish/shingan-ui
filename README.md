@@ -18,6 +18,16 @@ The repo is private: the machine must be signed in to GitHub. Live capture needs
 
 Update: `/plugin marketplace update shingan-ui` (Claude Code).
 
+## Full drive (2.5.0)
+On a running web app (local or staging) the skill now finishes every workflow in scope, step by step, pressing Next through to the end.
+- It asks first: the whole app or named modules, local or staging, and whether you will be there to answer.
+- It walks the app, then shows one check screen: size, a time range, the rules it drafted for right answers, and the data questions (is the database disposable; for staging, is it shared, can it send real messages, may it add records). After "Go" it does not stop again.
+- Test data is created only through the app's screens and tagged `SHINGAN-TEST-<run id>`. The skill never changes the database directly and never cleans up. It lists every record in `created-records.md` with how to remove it. It may press the app's Delete only on records it created.
+- The lint refuses a report where a step was skipped, stopped without an allowed reason, or marked done with no log line.
+- A long run can be continued later.
+
+Tests: `python3 -m unittest discover -s tests`.
+
 ## Android (2.0, Flutter rules in 2.1)
 For an Android app the skill scans the source (Kotlin, Compose, XML) for a catalog of nine known bugs, such as a ripple that is not clipped to a rounded shape, a selected state drawn with square corners, a touch target under 48dp, a missing content description, text in dp, and hard-coded colours that break dark theme.
 

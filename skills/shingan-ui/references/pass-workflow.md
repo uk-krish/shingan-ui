@@ -28,8 +28,12 @@ Name exactly one of these gap types in `Found by` (for example `workflow pass, n
 - `missing-state`: a loading, empty, error or offline state is not shown where the user needs one.
 - `role-cannot-reach`: a role needs a step it cannot reach, or a role reaches a step it should not.
 - `data-lost`: entered data or a changed state is lost on refresh, back, timeout or a failed save.
+- `wrong-result`: the screen shows a result that breaks a rule in `rules.md`, such as a total that is not the sum of its items.
 
 Severity: a gap that loses data or money with no recovery is a Blocker. A gap that stops a core task is a Blocker. A gap that adds serious friction is Major. Everything else is Minor.
+
+## Step 3b: Check every rule
+For each rule in `rules.md`, find the stage where it applies in the evidence and compare. A broken rule is a `wrong-result` finding: Problem states the rule in plain words, Expected gives the right value, Actual gives what the screen showed. A rule ending `(guessed)` caps the finding at Suspected, and its Status adds "rule drafted by the skill, not confirmed by you". A rule ending `(yours)` can be Confirmed when it was seen running. A rule you could not check gets `Not checked: <reason>` in `coverage.md`, never a pass. A rule that held goes in the "Checked, no problem found" table of `coverage.md`, with its evidence.
 
 ## Step 4: Confidence
 Confirmed needs logged steps that reproduce it live. A gap seen only in the code is Suspected, and the card says it was not replayed.
