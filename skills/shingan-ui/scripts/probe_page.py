@@ -2,9 +2,10 @@
 """Capture one page: screenshots, DOM probe, heading order, control styles, console and network logs.
 Usage: python3 scripts/probe_page.py <url> <evidence_dir> <name> [storage_state.json]
 Exit 3 means the page redirected to a login; nothing is kept and the screen is Not verified.
-Default: 375 and 1280 light only; set SHINGAN_DEEP=1 for 768, 1920, dark and 200% zoom too.
-Writes <name>-<width>-<scheme>.png, <name>-dom-<width>.json, <name>-headings.json, <name>-controls.json,
-<name>-console-network.log and appends lines to actions.log. Local and staging pages only."""
+Default: 375, 768 and 1280 light; set SHINGAN_DEEP=1 for 1920, dark and 200% zoom too.
+Writes <name>-<width>-<scheme>.png, <name>-checks-<width>.json (page-checks.js: probe, styles, leftovers, images, links,
+formats), <name>-dom-<width>.json, <name>-headings.json, <name>-controls.json, <name>-states.json (hover and focus),
+<name>-console-network.log (console, failed requests, dead links) and appends lines to actions.log. Local and staging pages only."""
 import json, os, re, sys, time
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
@@ -15,12 +16,35 @@ DEEP_SHOTS = [(375, "light"), (768, "light"), (1280, "light"), (1920, "light"), 
 
 def shots(deep):
     """Default: two sizes. Deep (SHINGAN_DEEP=1): all seven views."""
-    return DEEP_SHOTS if deep else [(375, "light"), (1280, "light")]
-CONTROLS_JS = """() => [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button]')].map(e => {
-  const s = getComputedStyle(e), r = e.getBoundingClientRect();
-  return {tag: e.tagName.toLowerCase(), text: (e.innerText || e.value || e.placeholder || '').trim().slice(0, 30),
-          w: Math.round(r.width), h: Math.round(r.height), radius: s.borderRadius, bg: s.backgroundColor, fontSize: s.fontSize, outline: s.outlineStyle}; })"""
-HEADINGS_JS = "() => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h => ({level: +h.tagName[1], text: h.innerText.trim().slice(0, 40)}))"
+    return DEEP_SHOTS if deep else [(375, "light"), (768, "light"), (1280, "light")]
+CHECKS_JS = open(os.path.join(HERE, "page-checks.js"), encoding="utf-8").read()
+LOOK_JS = """e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.textDecorationLine, s.boxShadow, s.borderColor, s.opacity, s.outlineStyle, s.outlineWidth].join('|'); }"""
+FOCUS_JS = """e => { const s = getComputedStyle(e); return (s.outlineStyle !== 'none' && s.outlineWidth !== '0px') ? 'outline' : [s.boxShadow, s.borderColor, s.backgroundColor].join('|'); }"""
+STATE_ROLES = [("button", "button,[role=button]"), ("link", "a[href]:not([role=button])"), ("input", "input:not([type=hidden]),select,textarea")]
+RISKY = re.compile(r"log-?out|sign-?out|delete|remove|destroy|unsubscribe|reset|cancel", re.I)
+
+def check_states(page):
+    """Hover and keyboard focus on up to 3 controls per role: does the look change?"""
+    rows = []
+    for role, sel in STATE_ROLES:
+        for el in [e for e in page.query_selector_all(sel) if e.is_visible()][:3]:
+            try:
+                page.mouse.move(0, 0); base = el.evaluate(LOOK_JS)
+                el.hover(timeout=2000); hovered = el.evaluate(LOOK_JS); page.mouse.move(0, 0)
+                rest = el.evaluate(FOCUS_JS); page.keyboard.press("Shift"); el.focus(); focused = el.evaluate(FOCUS_JS); el.evaluate("e => e.blur()")
+            except Exception: continue
+            rows.append({"role": role, "text": (el.inner_text() or el.get_attribute("value") or el.get_attribute("aria-label") or "").strip()[:30],
+                         "hover_changed": hovered != base, "focus_visible": focused == "outline" or focused != rest})
+    return rows
+
+def dead_links(ctx, links, limit=30):
+    """GET same-host links (never ones that look like log out or delete); return 'deadlink <status> <url>' lines."""
+    out = []
+    for u in [l for l in links if host_ok(l) and not RISKY.search(l)][:limit]:
+        try: st = ctx.request.get(u, timeout=10000, max_redirects=5).status
+        except Exception: continue
+        if st >= 400: out.append("deadlink %d %s" % (st, u))
+    return out
 
 def host_ok(url, env=os.environ):
     """Local and staging hosts only. SHINGAN_STAGING=1 lets a named staging host through."""
@@ -36,6 +60,9 @@ def summarize(path, width, controls, headings):
     levels = [h["level"] for h in headings]
     jump = next(("heading jump h%d to h%d" % (a, b) for a, b in zip(levels, levels[1:]) if b > a + 1), "headings ok")
     return "probe %s %dpx: %d small target%s, %d unlabeled control%s, %s" % (path, width, small, "" if small == 1 else "s", bare, "" if bare == 1 else "s", jump)
+
+def _dump(obj, out, fname):
+    with open(os.path.join(out, fname), "w", encoding="utf-8") as f: json.dump(obj, f, indent=1, ensure_ascii=False)
 
 def log_action(out, text):
     with open(os.path.join(out, "actions.log"), "a") as f:
@@ -78,15 +105,17 @@ def capture(url, out, name, storage_state=None):
                 ctx.close(); b.close(); return False
             log_action(out, "open %s at %dpx %s" % (url, width, scheme))
             page.screenshot(path=os.path.join(out, "%s-%d-%s.png" % (name, width, scheme)), full_page=True); saved += 1
-            if scheme == "light" and width in (375, 1280):
+            if scheme == "light" and width in (375, 768, 1280):
                 page.add_script_tag(path=PROBE)
-                json.dump(page.evaluate("() => window.tellsProbe({minTarget: 44})"), open(os.path.join(out, "%s-dom-%d.json" % (name, width)), "w"), indent=1)
-            if scheme == "light" and width in (375, 1280):
-                heads, ctrls = page.evaluate(HEADINGS_JS), page.evaluate(CONTROLS_JS)
-                log_action(out, summarize(urlparse(url).path or "/", width, ctrls, heads))
+                data = page.evaluate(CHECKS_JS)
+                _dump(data, out, "%s-checks-%d.json" % (name, width)); _dump(data["probe"], out, "%s-dom-%d.json" % (name, width))
+                log_action(out, summarize(urlparse(url).path or "/", width, data["controls"], data["headings"]))
                 if width == 1280:
-                    json.dump(heads, open(os.path.join(out, "%s-headings.json" % name), "w"), indent=1)
-                    json.dump(ctrls, open(os.path.join(out, "%s-controls.json" % name), "w"), indent=1)
+                    _dump(data["headings"], out, "%s-headings.json" % name); _dump(data["controls"], out, "%s-controls.json" % name)
+                    states = check_states(page); _dump(states, out, "%s-states.json" % name)
+                    log_action(out, "states %s 1280px: hover and focus checked on %d controls" % (urlparse(url).path or "/", len(states)))
+                    dead = dead_links(ctx, data["links"]); events.extend(dead)
+                    log_action(out, "links %s: %d same-host links checked, %d dead" % (urlparse(url).path or "/", min(30, len(data["links"])), len(dead)))
             ctx.close()
         b.close()
     if not saved:
