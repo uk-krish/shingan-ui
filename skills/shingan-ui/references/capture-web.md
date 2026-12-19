@@ -11,7 +11,7 @@ Ask for what is missing, in one message:
 5. Host type: local or staging.
 6. `attended`: will the user be there to answer the check screen? `yes` by default. Say `no` for a scheduled or unattended run.
 
-At least one of source folder and URL is required. Modes: source only, live app only, both (preferred).
+At least one of source folder and URL is required. Default mode is both. With a URL and no source folder, ask once for the folder; if the user has none, run live app only, skip the code evidence in step 2, and write `Code checks: skipped, no source folder given` in `coverage.md`.
 
 ## Production is refused
 Accept a URL only if its host is `localhost`, `127.0.0.1`, `[::1]`, or ends in `.local`, `.localhost` or `.test`, or if the user states in words that it is a staging copy. Refuse anything the user calls production or live. Refuse a public domain with no statement. Say why in one line: this skill clicks, submits forms and probes, and that can change real data. Offer source-only mode instead.
