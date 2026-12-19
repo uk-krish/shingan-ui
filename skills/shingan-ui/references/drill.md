@@ -57,17 +57,18 @@ On Android the same checks map to: tap, system Back, rotate the device, kill and
 ## Test data (web)
 - **Through the screens only.** Never change the database directly: no inserts, no queries that change data, no backup commands. Create what a task needs by using the app, as a user would. A state the screens cannot make is `Blocked: needs data the screens cannot create (<what>)`.
 - **Tagged.** Every text you type starts with the run tag `SHINGAN-TEST-<run id>` (`run.json`). Generate files with `python3 scripts/make_fixture.py <kind> <variant> <out_dir> <tag>`. Kinds: `csv`, `xlsx`, `png`, `pdf`, `txt`. Variants: `valid`, `bad_row`, `empty`, `long`. Upload only a file you generated or one the user supplied.
-- **Listed at once.** The moment a record is created, run `python3 scripts/ledger.py add shingan-ui <task> s<N> "<what>" "<where it shows>" "<how to remove>"`.
+- **Listed before and after.** Before a final button press, run `python3 scripts/ledger.py pending shingan-ui <task> s<N> "<what>" "<where it shows>" "<how to remove>"`. `<what>` must contain the run tag. After the press, look in the app: if the record exists, run `ledger.py created shingan-ui <D-id>`. If you cannot tell, leave it `pending` and never press again; the lint rejects a `pending` row on a finished run. After a crash, check the app for each `pending` row before any retry.
 - **Only our own records.** Edit or delete only records the ledger lists. Pressing the app's own Delete on such a record is allowed; then run `python3 scripts/ledger.py deleted shingan-ui <D-id>`. Never touch any other record.
 - **No cleanup.** Leave the test data in place. The report's "Data added" list tells the user how to remove it.
 
 ## When a final button may be pressed (web)
+An answer the user did not give counts as no.
 | Host | Allowed when | Otherwise |
 |---|---|---|
 | Local | the check-screen answer `disposable` is yes | `Stopped by rule: database not confirmed disposable` |
-| Staging | the check-screen answer `allow_records` is yes | `Stopped by rule: staging data not allowed` |
-| Staging, `notify` is yes | never for a button that sends, notifies, pays or charges; everything else as above | `Stopped by rule: would notify a real person` |
+| Staging | `allow_records` is yes, `notify` is no and `shared` is no | if `allow_records` is not yes or `shared` is not no: `Stopped by rule: staging data not allowed`. If `notify` is not no: `Stopped by rule: would notify a real person` |
 | Any | never on a record the ledger does not list | `Stopped by rule: not a record this run created` |
+The reason you write must be true under the answers in `run.json`; the lint checks it.
 The user may still ask for `stop-before`; then every final button is `Stopped by rule: stop-before`. The lint checks every `final` line against the ledger and the answers.
 
 ## Rules for right answers (web)

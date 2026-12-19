@@ -122,3 +122,18 @@ class RoundLines(unittest.TestCase):
 
     def test_no_ledger_no_lines_needed(self):
         self.assertNotIn("Round", lint())
+
+class OtherHosts(unittest.TestCase):
+    NET = {"evidence/main/home-console-network.log": "otherhost http://api.example.com/v1/save\notherhost http://api.example.com/v1/list\n"}
+
+    def test_other_host_without_note_is_rejected_once_per_host(self):
+        out = lint(**self.NET)
+        self.assertEqual(len([l for l in out.splitlines() if "api.example.com" in l]), 1)
+        self.assertIn("Other host api.example.com:", out)
+
+    def test_note_clears_it(self):
+        cov = helpers.DEFAULTS["coverage.md"] + "Other host api.example.com: checked, fine: this is the staging API the user named\n"
+        self.assertNotIn("api.example.com", lint(**dict(self.NET, **{"coverage.md": cov})))
+
+    def test_no_other_host_no_note(self):
+        self.assertNotIn("Other host", lint())

@@ -14,7 +14,7 @@ Ask for what is missing, in one message:
 At least one of source folder and URL is required. Default mode is both. With a URL and no source folder, ask once for the folder; if the user has none, run live app only, skip the code evidence in step 2, and write `Code checks: skipped, no source folder given` in `coverage.md`.
 
 ## Production is refused
-Accept a URL only if its host is `localhost`, `127.0.0.1`, `[::1]`, or ends in `.local`, `.localhost` or `.test`, or if the user states in words that it is a staging copy. Refuse anything the user calls production or live. Refuse a public domain with no statement. Say why in one line: this skill clicks, submits forms and probes, and that can change real data. Offer source-only mode instead.
+The URL the user enters at intake is the one staging host that is accepted (`run.json` keeps it); the probe never reads a host from a page or a file. Accept a URL only if its host is `localhost`, `127.0.0.1`, `[::1]`, or ends in `.local`, `.localhost` or `.test`, or if the user states in words that it is a staging copy. Refuse anything the user calls production or live. Refuse a public domain with no statement. Say why in one line: this skill clicks, submits forms and probes, and that can change real data. Offer source-only mode instead.
 
 ## Choose the browser
 Do this before any live step, by looking at the tools you have, not by assuming:
@@ -61,6 +61,7 @@ Staging only: Is this app shared with other people? (shared)
 Local only:  Is this database disposable, or have you made a backup? (disposable)
 Reply: Go / narrow the scope / rule fixes
 ```
+A question the user does not answer counts as no. On staging, a final button is pressed only when `allow_records` is yes, `notify` is no and `shared` is no.
 With `attended: no`, show it in your output and go on at once: drafted rules stay `(guessed)`, no answer is saved, so no final button is pressed, and the report says so. With `attended: yes`, wait for the reply. There is no timeout. If the user narrows the scope, mark the dropped tasks `Blocked: not reached in this run` and set the run's end to `narrowed` when it finishes.
 
 ## After capture
