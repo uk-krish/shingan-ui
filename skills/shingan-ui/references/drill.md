@@ -25,6 +25,8 @@ During the walk-through, from the menu and the screens (and the source when give
 | 2 Validate | Driven | evidence/patients/t03-s2-error.png | blank form shows 3 errors |
 | 3 Save | Stopped by rule | none | commit=stop-before |
 ```
+
+**Order tasks by what they need.** Some tasks only have something to work on after another task has made it: a worklist stays empty until an appointment exists, an estimate needs a visit, a check-in needs an appointment. If a task needs a record that another task creates, add `needs: T-NN` to its heading, for example `## T-14 Verify eligibility (role: Front desk, entry: /eligibility, needs: T-06)`, and drive T-06 to its last stage first (with the test data rules, when the database is disposable). Never mark a stage "Blocked: no qualifying record" until the task that creates that record has been driven or was itself stopped for an allowed reason; then write that task's id in the reason.
 The Stage cell starts with the stage number (`3 Save`); the log uses it as `s3`. Stage status is exactly one of:
 - `Not started`: written by the walk-through. Legal only while the run is in progress; the lint rejects it in a published report.
 - `Driven`: you reached the stage and ran the drill set on it. Evidence names a file or the `actions.log` lines, and `actions.log` has a line with its task and stage (`T-03 s3`).

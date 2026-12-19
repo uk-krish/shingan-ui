@@ -15,12 +15,19 @@ SYNONYMS = [("delete", "remove"), ("edit", "modify"), ("close", "dismiss"), ("ad
 def _load(path):
     with open(path, encoding="utf-8") as f: return json.load(f)
 
-def _screens(root):
-    """{screen id: {width: checks}} with screen id '<module>/<screen>'."""
+def _screens(root, skipped=None):
+    """{screen id: {width: checks}} with screen id '<module>/<screen>'. A capture whose real browser width
+    differs from its file name (the window lagged the resize) is left out and noted in `skipped`."""
     out = defaultdict(dict)
     for p in glob.glob(os.path.join(root, "evidence", "*", "*-checks-*.json")):
         m = re.match(r"(.+)-checks-(\d+)\.json$", os.path.basename(p))
-        if m: out["%s/%s" % (os.path.basename(os.path.dirname(p)), m.group(1))][int(m.group(2))] = _load(p)
+        if not m: continue
+        sid, width, data = "%s/%s" % (os.path.basename(os.path.dirname(p)), m.group(1)), int(m.group(2)), _load(p)
+        real = (data.get("viewport") or [width])[0]
+        if real != width:
+            if skipped is not None: skipped.append("%s at %d (browser was %d wide)" % (sid, width, real))
+            continue
+        out[sid][width] = data
     return out
 
 def _sid(path, suffix):
@@ -133,11 +140,13 @@ def dead_links(root):
     return list(seen.values())
 
 def compare(root):
-    sc = _screens(root)
+    skipped = []; sc = _screens(root, skipped)
     hover, focus = states(root)
     lefts = _collect(sc, lambda d: d.get("leftovers", []), lambda i: (i["match"], i["text"]))
     return {
         "screens": len(sc),
+        "skipped_views": sorted(skipped),
+        "has_1280": any(1280 in v for v in sc.values()),
         "style_mismatches": style_mismatches(sc),
         "near_colors": near_colors(sc),
         "failed_fonts": [{"family": i["family"], "screens": i["screens"]} for i in _collect(sc, lambda d: [{"family": f} for f in d.get("fonts", {}).get("failed", [])], lambda i: i["family"])],
@@ -168,6 +177,8 @@ def lines(r):
     out += ["no hover change on %s: %s (%d others change) on %s" % (h["role"], ", ".join(h["no_hover"]), h["with_hover"], ", ".join(h["screens"])) for h in r["hover_gaps"]]
     out += ["no visible focus on %s '%s' on %s" % (f["role"], f["text"], f["screen"]) for f in r["no_focus"]]
     out += ["dead link %s %s on %s" % (d["status"], d["url"], ", ".join(d["screens"])) for d in r["dead_links"]]
+    out += ["skipped capture %s; capture it again" % v for v in r["skipped_views"]]
+    if r["screens"] and not r["has_1280"]: out.append("no 1280 captures found, so styles were not compared; capture at 1280")
     return out
 
 def main(root):
