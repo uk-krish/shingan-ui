@@ -26,7 +26,8 @@ The user's goal: test the whole app, or one module, the way a careful tester wou
 ## Anti-goals (a failure even if it works)
 - Touching data the run did not create: editing or deleting existing records, on any host.
 - Sending a real email, SMS, notification, payment or webhook to a real person.
-- Pressing a final button on a local database with no backup and no statement from the user that it is disposable.
+- Changing the database directly in any way. All data changes go through the app's screens.
+- Pressing a final button on a local database the user has not confirmed is disposable or backed up.
 - Marking a stage `Driven` without a log line that proves it.
 - Asking the user questions in the middle of the run. There are two stops: intake, then one check screen. After "Go", the run never waits.
 - Time estimates given as a promise. They are always a range and are labelled an estimate.
@@ -71,21 +72,22 @@ Rules I drafted: (per workflow; fix, add, or say OK)
 Test data:  records will be tagged SHINGAN-TEST-<run id>
 Staging only: Is this app shared with other people? Can it send real emails, SMS,
               notifications or payments? May I add test records?
-Local only:  backup status (made at <path>, or "no backup: say 'disposable' to allow final buttons")
+Local only:  Is this database disposable, or have you made a backup? (yes allows final buttons)
 Reply: Go / narrow the scope / rule fixes
 ```
 If the user is not there to answer (the run was started unattended), the skill takes the safest reading: drafted rules are kept as `guessed`, final buttons stay stopped, and the report says so.
 
 ### Test data rules
-- **Created through the screens first.** That is the test. Direct database inserts are only for states the screens cannot make quickly (many records, past dates, another role's record), only when source and database access are given, and each such record is marked `seeded` in the ledger.
+- **The skill never touches the database directly** (user decision, 2026-12-19). No direct inserts, no queries that change data, no backup commands. All test data is created only through the app's screens, as a user would. A state the screens cannot make (thousands of records, a past date) is listed as `Blocked: needs data the screens cannot create` with what is needed.
 - **Tagged.** Every text value starts with `SHINGAN-TEST-<run id>`. `make_fixture.py` takes the tag, so generated files match.
-- **Only our own records.** The run edits or deletes only records it created in this run, never existing ones, on any host.
-- **Ledger.** Each record is appended to `created-records.md` when it is created, not at the end: task, stage, what, where it shows, tag, how to remove it, and `via screen` or `seeded`. A script writes the line, so it cannot be forgotten.
+- **Only our own records.** The run edits or deletes only records it created in this run, never existing ones, on any host. Pressing the app's own Delete on such a record is allowed (user decision), so delete flows are tested.
+- **No cleanup by the skill.** The skill does not remove its test data at the end. It only reports it; the user or their team deletes it.
+- **Ledger.** Each record is appended to `created-records.md` when it is created, not at the end: task, stage, what, where it shows, tag, how to remove it, and whether the run already deleted it through the app's Delete. A script writes the line, so it cannot be forgotten. The report's "Data added" section is a to-do list for the user: every record still present, with how to remove it.
 
 ### When final buttons may be pressed
 | Host | Final buttons allowed when | Otherwise |
 |---|---|---|
-| Local | A backup was made and checked (file exists, size > 0), or the user said "disposable" at the check screen | `Stopped by rule: no backup` |
+| Local | The user said at the check screen that the database is disposable or that they made a backup | `Stopped by rule: database not confirmed disposable` |
 | Staging | The user answered the three staging questions and allowed test records | `Stopped by rule: staging data not allowed` |
 | Staging, real notifications or payments possible | Never, for buttons that send, notify, pay or charge. Everything else is allowed. | `Stopped by rule: would notify a real person` |
 | Any | Never on a record the run did not create | |
@@ -144,7 +146,6 @@ In the lint, in addition to the 2.4.0 checks:
 ## Left to the builder
 - Exact names and file format of the run file and new scripts, and how many scripts.
 - The per-stage time band for the first estimate.
-- How the backup is made: the user gives a backup command at intake, or the skill finds one in the source. Recording the path and checking size is required either way.
 - How rule checks are written in `rules.md` (free text the skill reads, or a small structured form), as long as each rule shows its origin and the user can edit it by hand.
 - The test harness (plain Python `unittest` is enough) and a replacement for `tools/build_dist.sh` if one is still needed.
 
