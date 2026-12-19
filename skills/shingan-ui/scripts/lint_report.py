@@ -124,6 +124,15 @@ def _tasks(text):
 
 def _stopped(st): return st.startswith("Stopped by rule: ") and st[len("Stopped by rule: "):].strip() in STOP_REASONS
 
+def reason_fits(reason, run):
+    """A stop reason must be true under the check-screen answers. An unanswered question counts as no."""
+    if run is None: return True
+    a = run.get("answers") if isinstance(run.get("answers"), dict) else {}
+    if reason == "database not confirmed disposable": return run.get("host") == "local" and a.get("disposable") != "yes"
+    if reason == "staging data not allowed": return run.get("host") == "staging" and (a.get("allow_records") != "yes" or a.get("shared") != "no")
+    if reason == "would notify a real person": return run.get("host") == "staging" and a.get("notify") != "no"
+    return True
+
 def completion(text):
     """(tasks driven to the end, all tasks): the last stage is Driven or stopped for an allowed reason."""
     ts = list(_tasks(text))
@@ -166,6 +175,8 @@ def gate_problems(folder, wf_text, run):
             elif st == "Not started": out.append(where + " is Not started; drive it or mark it Blocked")
             elif st.startswith("Stopped by rule"):
                 if not _stopped(st): out.append(where + " has an unknown stop reason; use 'Stopped by rule: <reason>' with one of: " + "; ".join(STOP_REASONS))
+                elif run is not None and not reason_fits(st[len("Stopped by rule: "):].strip(), run):
+                    out.append(where + " is stopped for '%s', which does not fit the check-screen answers in run.json" % st[len("Stopped by rule: "):].strip())
                 elif i < len(stages) - 1: stop_at = i
             elif st == "Driven" and not re.search(r"(?<![\w-])%s s%s\b" % (re.escape(tid), num.group(1)), log):
                 out.append(where + " is Driven with no log line")
@@ -259,9 +270,12 @@ def data_problems(folder, run, report_texts):
     for rid in DELETE_LINE.findall(log):
         if not any(r["ID"] == rid and r["Deleted by run"] == "yes (app Delete)" for r in rs): out.append("delete %s has no row marked 'yes (app Delete)' in created-records.md" % rid)
     if finals and run is not None:
-        need = "disposable" if run.get("host") == "local" else "allow_records"
         answers = run.get("answers") if isinstance(run.get("answers"), dict) else {}
-        if answers.get(need) != "yes": out.append("final button pressed without the check-screen answer (%s: yes)" % need)
+        need = {"disposable": "yes"} if run.get("host") == "local" else {"allow_records": "yes", "notify": "no", "shared": "no"}  # unanswered means no
+        for k, v in need.items():
+            if answers.get(k) != v: out.append("final button pressed without the check-screen answer (%s: %s)" % (k, v))
+    if run is not None and run.get("ended") == "finished":
+        out += ["created-records.md: %s is still pending; the final press was not confirmed, so check the app and mark it created" % r["ID"] for r in rs if r.get("State") == "pending"]
     for rel, t in report_texts:
         for gid, body, conf in cards(t):
             if conf.lower() == "confirmed" and GUESSED in body: out.append("%s %s: a broken rule drafted by the skill cannot be Confirmed" % (rel, gid))

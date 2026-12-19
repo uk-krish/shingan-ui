@@ -68,3 +68,41 @@ class ReviewFixes(unittest.TestCase):
             log = LOG + '10:00:10 T-01 s3 final "Save" -> saved\n'
             out = lint(**{"evidence/main/actions.log": log, "created-records.md": records(stage=stage), "run.json": run(disposable="yes")})
             self.assertNotIn("has no row in created-records.md", out, stage)
+
+class Phase1Safety(unittest.TestCase):
+    FILES = lambda self, host, **a: {"evidence/main/actions.log": FINAL, "created-records.md": records(), "run.json": run(host, **a)}
+    ALLOW = {"allow_records": "yes", "notify": "no", "shared": "no"}
+
+    def test_staging_press_needs_all_three_answers(self):
+        self.assertEqual(lint(**self.FILES("staging", **self.ALLOW)), "")
+        for drop in ("allow_records", "notify", "shared"):
+            a = dict(self.ALLOW); del a[drop]
+            self.assertIn("final button pressed without the check-screen answer", lint(**self.FILES("staging", **a)), drop)
+
+    def test_staging_notify_yes_or_shared_yes_blocks_the_press(self):
+        for k in ("notify", "shared"):
+            a = dict(self.ALLOW); a[k] = "yes"
+            self.assertIn("final button pressed", lint(**self.FILES("staging", **a)), k)
+
+    def test_local_press_does_not_need_notify(self):
+        self.assertEqual(lint(**self.FILES("local", disposable="yes")), "")
+
+    def stop_files(self, host, reason, **a):
+        wf = helpers.DEFAULTS["workflows.md"].replace("| 2 Save | Driven | evidence/main/actions.log | saved |", "| 2 Save | Stopped by rule: %s | none | not pressed |" % reason)
+        return {"workflows.md": wf, "run.json": run(host, **a)}
+
+    def test_stop_reason_must_fit_the_answers(self):
+        bad = lint(**self.stop_files("local", "database not confirmed disposable", disposable="yes"))
+        self.assertIn("does not fit the check-screen answers", bad)
+        self.assertNotIn("does not fit", lint(**self.stop_files("local", "database not confirmed disposable")))
+        self.assertIn("does not fit", lint(**self.stop_files("staging", "staging data not allowed", **self.ALLOW)))
+        self.assertNotIn("does not fit", lint(**self.stop_files("staging", "staging data not allowed", allow_records="no", notify="no", shared="no")))
+        self.assertNotIn("does not fit", lint(**self.stop_files("staging", "would notify a real person", notify="yes")))
+        self.assertNotIn("does not fit", lint(**self.stop_files("local", "stop-before", disposable="yes")))
+
+    def test_pending_row_on_a_finished_run_fails(self):
+        rec = records().replace("| no |\n", "| no | pending |\n")
+        out = lint(**{"evidence/main/actions.log": FINAL, "created-records.md": rec, "run.json": run(disposable="yes")})
+        self.assertIn("D-01 is still pending", out)
+        ok = lint(**{"evidence/main/actions.log": FINAL, "created-records.md": rec, "run.json": run(disposable="yes").replace('"finished"', '"interrupted"')})
+        self.assertNotIn("still pending", ok)
