@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lint a shingan-ui report folder. Exit 0 if clean, 1 with a list of problems."""
 import csv, json, os, re, sys
+from urllib.parse import urlparse
 
 LABELS = ["Problem", "Impact", "Where", "Steps to verify", "Expected", "Actual", "Fix idea", "Done when", "Status", "Evidence", "Source", "Environment", "Found by"]
 READER_FIELDS = ["Problem", "Impact", "Steps to verify", "Expected", "Actual", "Fix idea", "Done when"]
@@ -236,6 +237,10 @@ def result_problems(folder, texts, card_bodies):
         line = re.search(r"^Consistency %s: (ignored|checked), fine: \S" % key, alltext, re.M)
         if not line and not any(("consistency %s" % key) in b.lower() for b in card_bodies):
             out.append("consistency.json has %s results; write a card (Found by: consistency %s) or the line 'Consistency %s: ignored|checked, fine: <reason>'" % (key, key, key))
+    net = "\n".join(_read(os.path.join(r, f)) for r, _, fs in os.walk(ev) for f in fs if f.endswith("-console-network.log"))
+    for host in sorted({urlparse(u).netloc for u in re.findall(r"^otherhost (\S+)", net, re.M)}):  # the app talks to a server we did not allow: the user must see it
+        if not re.search(r"^Other host %s: (ignored|checked), fine: \S" % re.escape(host), alltext, re.M):
+            out.append("the app called another host, %s; write 'Other host %s: checked, fine: <reason>' in coverage.md, or a finding if it is a real server" % (host, host))
     files = [f for _, _, fs in os.walk(ev) for f in fs]
     if any("-checks-" in f for f in files):
         if not any(f.endswith("-states.json") for f in files) and not re.search(r"^Hover and focus: Not verified: \S", alltext, re.M):

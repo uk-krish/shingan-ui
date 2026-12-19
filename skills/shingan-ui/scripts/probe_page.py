@@ -5,7 +5,7 @@ Exit 3 means the page redirected to a login; nothing is kept and the screen is N
 Default: 375, 768 and 1280 light; set SHINGAN_DEEP=1 for 1920, dark and 200% zoom too.
 Writes <name>-<width>-<scheme>.png, <name>-checks-<width>.json (page-checks.js: probe, styles, leftovers, images, links,
 formats), <name>-dom-<width>.json, <name>-headings.json, <name>-controls.json, <name>-states.json (hover and focus),
-<name>-console-network.log (console, failed requests, dead links) and appends lines to actions.log. Local and staging pages only."""
+<name>-console-network.log (console, failed requests, `otherhost <url>` for requests to a host that is not allowed, dead links) and appends lines to actions.log. Local and staging pages only."""
 import json, os, re, sys, time
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
@@ -108,6 +108,8 @@ def capture(url, out, name, storage_state=None):
                 page.on("console", lambda m: events.append("console %s: %s" % (m.type, m.text)))
                 page.on("response", lambda r: events.append("response %s %s" % (r.status, r.url)) if r.status >= 400 else None)
                 page.on("requestfailed", lambda r: events.append("requestfailed %s" % r.url))
+                # any request (image, script, fetch) to a host that is not allowed: logged, never blocked, so the page still renders
+                page.on("request", lambda r: events.append("otherhost %s" % r.url) if r.url.startswith("http") and not host_ok(r.url, allowed=allowed) and "otherhost %s" % r.url not in events else None)
             try: page.goto(url, wait_until="load")
             except Exception as ex:
                 if bad:

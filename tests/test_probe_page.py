@@ -11,6 +11,7 @@ SITE = {"/": b"""<html><body><h1>Home</h1>
 <a href="/ok">Fine</a><a class="u" href="/ok">Colour</a><a href="/missing">Broken</a><a href="/logout">Log out</a>
 <style>.t{transition:background .3s} .t:hover{background:#ccc} a.u{text-decoration:none} a.u:focus-visible{outline:none} .u:focus{text-decoration:underline}</style>
 <button class="t">Slow</button>
+<img src="http://127.0.0.2:9/pixel.png" width="1" height="1"><script>fetch("http://127.0.0.2:9/api/save").catch(()=>0)</script>
 <a href="/approve?id=1">Approve</a><a href="/api/items">Items</a><a href="/go">Jump</a></body></html>""",
         "/ok": b"<html><body>ok</body></html>"}
 REDIRECT = "/go"
@@ -59,6 +60,12 @@ class Probe(unittest.TestCase):
     def test_focus_by_text_colour_counts(self):
         rows = {r["text"]: r for r in json.load(open(os.path.join(self.out, "home-states.json")))}
         self.assertTrue(rows["Colour"]["focus_visible"])
+
+    def test_requests_to_other_hosts_are_logged_not_blocked(self):
+        log = open(os.path.join(self.out, "home-console-network.log")).read()
+        self.assertIn("otherhost http://127.0.0.2:9/pixel.png", log)
+        self.assertIn("otherhost http://127.0.0.2:9/api/save", log)
+        self.assertNotIn("otherhost http://127.0.0.1", log)
 
     def test_state_changing_and_api_links_not_fetched_and_no_redirect_followed(self):
         for p in ("/approve?id=1", "/api/items"): self.assertNotIn(p, Handler.hits)
