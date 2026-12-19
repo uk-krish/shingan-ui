@@ -179,6 +179,33 @@ def gate_problems(folder, wf_text, run):
             out.append("report.md: completion line must read 'Driven to the end: %d of %d tasks'" % (n, m))
     return out
 
+def consistency_problems(folder):
+    """Style data must be compared (compare_styles.py), or coverage.md must say plainly that it was Not verified."""
+    have = any(f.endswith(".json") and "-checks-" in f for _, _, fs in os.walk(os.path.join(folder, "evidence")) for f in fs)
+    if have:
+        return [] if os.path.exists(os.path.join(folder, "evidence", "consistency.json")) else ["evidence has style data (*-checks-*.json) but no evidence/consistency.json; run scripts/compare_styles.py shingan-ui/"]
+    cov = _read(os.path.join(folder, "coverage.md"))
+    return [] if re.search(r"^Consistency: Not verified: \S", cov or "", re.M) else ["no style data was captured; run scripts/page-checks.js on every screen, or write 'Consistency: Not verified: <reason>' in coverage.md"]
+
+REPLAY_ROW = re.compile(r"^\|\s*(G-\d+)\s*\|[^|]*\|\s*([^|]+?)\s*\|\s*$", re.M)
+
+def replay_problems(folder, run, report_text):
+    """Every finding from the earlier run (previous-findings.csv) gets a result in report.md and a 'replay G-NNN' log line."""
+    prev = os.path.join(folder, "previous-findings.csv")
+    if not os.path.exists(prev): return []
+    ids = [r["id"] for r in csv.DictReader(open(prev, encoding="utf-8"))]
+    section = (report_text or "").split("## Earlier findings", 1)[1] if "## Earlier findings" in (report_text or "") else ""
+    rows = {m.group(1): m.group(2) for m in REPLAY_ROW.finditer(section)}
+    log, out = _logs(folder), []
+    for gid in ids:
+        res = rows.get(gid)
+        if res is None: out.append("report.md: earlier finding %s has no row in '## Earlier findings' (| Earlier ID | Title | Result |)" % gid); continue
+        if res.startswith("Not replayed"):
+            if run is not None and run.get("ended") == "finished": out.append("report.md: earlier finding %s is 'Not replayed' but run.json says the run finished; replay it" % gid)
+        elif res not in ("Still open", "Fixed"): out.append("report.md: earlier finding %s result must be Still open, Fixed or Not replayed: <reason>" % gid)
+        elif not re.search(r"\breplay %s\b" % re.escape(gid), log): out.append("report.md: earlier finding %s is %s but no log line 'replay %s' shows the replay" % (gid, res, gid))
+    return out
+
 FINAL_LINE = re.compile(r"(?<![\w-])(T-\d+) (s\d+) final\b")
 DELETE_LINE = re.compile(r"(?<![\w-])T-\d+ s\d+ delete (D-\d+)\b")
 GUESSED = "rule drafted by the skill"
@@ -222,7 +249,9 @@ def _stage_no(v):
     return int(m.group(1)) if m else None
 
 def _read(path):
-    with open(path, encoding="utf-8") as f: return f.read()
+    try:
+        with open(path, encoding="utf-8") as f: return f.read()
+    except OSError: return ""
 
 LIVE = re.compile(r"\bopen\s+https?://|\blaunch\s+[a-z][\w]*\.[\w.]+|\badb\b.*\bam start\b", re.I)
 
@@ -274,6 +303,8 @@ def lint(folder):
     if web:
         run = load_run(folder)
         problems += gate_problems(folder, wf_text, run)
+        problems += consistency_problems(folder)
+        problems += replay_problems(folder, run, _read(os.path.join(folder, "report.md")))
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")
     if not os.path.exists(csvp):

@@ -6,7 +6,7 @@ Usage:
   run_state.py time <folder> <seconds>                          time one stage took
   run_state.py estimate <folder> <stages_left>                  prints "about X–Y minutes"
   run_state.py end <folder> <finished|interrupted|narrowed>"""
-import json, math, os, sys
+import json, math, os, shutil, sys
 from datetime import datetime
 
 HOSTS, ENDS = ("local", "staging"), ("finished", "interrupted", "narrowed")
@@ -29,6 +29,8 @@ def init(folder, host, scope, attended, now=None):
                 raise ValueError("unfinished run %s on %s (scope %s); continue it or end it first" % (run.get("run_id"), run.get("host"), run.get("scope")))
             return run["run_id"]
     rid = (now or datetime.now()).strftime("%Y%m%d-%H%M")
+    if os.path.exists(os.path.join(folder, "findings.csv")):  # a new run replays every finding the last one made
+        shutil.copyfile(os.path.join(folder, "findings.csv"), os.path.join(folder, "previous-findings.csv"))
     _save(folder, {"run_id": rid, "tag": "SHINGAN-TEST-" + rid, "scope": scope, "host": host, "attended": bool(attended),
                    "answers": {}, "timings": [], "ended": "in progress"})
     return rid

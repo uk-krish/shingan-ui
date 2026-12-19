@@ -1,4 +1,4 @@
-import tempfile, unittest
+import os, tempfile, unittest
 from datetime import datetime
 import helpers  # noqa: F401
 import run_state
@@ -22,6 +22,23 @@ class RunState(unittest.TestCase):
     def test_init_after_finished_starts_new(self):
         run_state.init(self.d, "local", "all", True, now=T1); run_state.end(self.d, "finished")
         self.assertEqual(run_state.init(self.d, "staging", "Invoice", False, now=T2), "20261220-0930")
+
+    def test_new_run_keeps_earlier_findings_for_replay(self):
+        os.makedirs(self.d, exist_ok=True)
+        open(os.path.join(self.d, "findings.csv"), "w").write("id,title\nG-001,Old bug\n")
+        run_state.init(self.d, "local", "all", True)
+        self.assertEqual(open(os.path.join(self.d, "previous-findings.csv")).read(), "id,title\nG-001,Old bug\n")
+
+    def test_resume_does_not_overwrite_previous_findings(self):
+        run_state.init(self.d, "local", "all", True)
+        open(os.path.join(self.d, "previous-findings.csv"), "w").write("keep")
+        open(os.path.join(self.d, "findings.csv"), "w").write("new")
+        run_state.init(self.d, "local", "all", True)
+        self.assertEqual(open(os.path.join(self.d, "previous-findings.csv")).read(), "keep")
+
+    def test_first_run_has_no_previous_findings(self):
+        run_state.init(self.d, "local", "all", True)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "previous-findings.csv")))
 
     def test_bad_host_rejected(self):
         with self.assertRaises(ValueError): run_state.init(self.d, "production", "all", True, now=T1)
