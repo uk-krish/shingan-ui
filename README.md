@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.6.1-2563eb)
+![version](https://img.shields.io/badge/version-2.6.2-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -295,7 +295,8 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 
 | Version | What changed |
 |---|---|
-| **2.6.1** | The skill says its version and the folder it loaded from at the start, and stops if an old copy is shadowing the installed one. The report summary line shows the version |
+| **2.6.2** | Test data is ordered by what each task needs (`needs: T-NN`); the style comparison skips captures taken at the wrong real width |
+| 2.6.1 | The skill says its version and the folder it loaded from at the start, and stops if an old copy is shadowing the installed one. The report summary line shows the version |
 | 2.6.0 | **Consistency**: style inventory on every screen and a cross-screen odd-one-out comparison (fonts, sizes, colours, buttons, icons), leftover text (`undefined`, `NaN`, `Lorem ipsum`…), broken and stretched images, dead links (read-only GET on same-host links, skipping log out, delete, approve and `/api/`, never following redirects), hover and focus checks, wording and date or money format mixes, tablet width by default |
 | 2.5.0 | **Full drive**: every workflow to the last step, test data through the screens only, check screen, rules for right answers, data added list, continue later, lint completion gate |
 | 2.4.0 | Deep drill: task map, 10-check drill on every step, honest coverage statuses, leads for source-only runs, fixture maker |

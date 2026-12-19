@@ -21,7 +21,7 @@ shingan-ui/
 ```
 # Gap report: <app>
 Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <fast pass | deep pass>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.6.1>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.6.2>
 Previous run: <date or none>
 
 ## Summary
