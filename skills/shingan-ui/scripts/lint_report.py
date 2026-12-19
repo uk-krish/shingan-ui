@@ -175,6 +175,45 @@ def gate_problems(folder, wf_text, run):
             out.append("report.md: completion line must read 'Driven to the end: %d of %d tasks'" % (n, m))
     return out
 
+FINAL_LINE = re.compile(r"(?<![\w-])(T-\d+) (s\d+) final\b")
+DELETE_LINE = re.compile(r"(?<![\w-])T-\d+ s\d+ delete (D-\d+)\b")
+GUESSED = "rule drafted by the skill"
+
+def data_problems(folder, run, report_texts):
+    """Web live runs: data added is listed, final buttons follow the check-screen answers, rules and checked rows are honest."""
+    import ledger
+    out, log, rs = [], _logs(folder), ledger.rows(folder)
+    finals = FINAL_LINE.findall(log)
+    for task, stage in finals:
+        if not any(r["Task"] == task and r["Stage"] == stage for r in rs): out.append("final press %s %s has no row in created-records.md" % (task, stage))
+    for rid in DELETE_LINE.findall(log):
+        if not any(r["ID"] == rid and r["Deleted by run"] == "yes (app Delete)" for r in rs): out.append("delete %s has no row marked 'yes (app Delete)' in created-records.md" % rid)
+    if finals and run is not None:
+        need = "disposable" if run.get("host") == "local" else "allow_records"
+        if run.get("answers", {}).get(need) != "yes": out.append("final button pressed without the check-screen answer (%s: yes)" % need)
+    for rel, t in report_texts:
+        for gid, body, conf in cards(t):
+            if conf.lower() == "confirmed" and GUESSED in body: out.append("%s %s: a broken rule drafted by the skill cannot be Confirmed" % (rel, gid))
+    rp = os.path.join(folder, "rules.md")
+    if os.path.exists(rp):
+        tid = None
+        for line in _read(rp).splitlines():
+            m = re.match(r"## (T-\d+)\b", line)
+            if m: tid = m.group(1)
+            elif tid and line.startswith("- ") and not re.search(r"\((yours|guessed)\)\s*$", line):
+                out.append("rules.md %s: rule '%s' must end with (yours) or (guessed)" % (tid, line[2:].strip()))
+    cp = os.path.join(folder, "coverage.md")
+    if os.path.exists(cp):
+        sec = _read(cp).split("## Checked, no problem found", 1)
+        for line in (sec[1].split("\n## ", 1)[0].splitlines() if len(sec) > 1 else []):
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+            if not line.startswith("|") or len(cells) != 5 or cells[0] == "Task" or set(cells[0]) <= {"-"}: continue
+            if cells[4].lower() in ("", "none"): out.append("coverage.md: checked row '%s %s' has no evidence" % (cells[0], cells[1]))
+    return out
+
+def _read(path):
+    with open(path, encoding="utf-8") as f: return f.read()
+
 LIVE = re.compile(r"\bopen\s+https?://|\blaunch\s+[a-z][\w]*\.[\w.]+|\badb\b.*\bam start\b", re.I)
 
 def live_ran(folder):
@@ -218,7 +257,10 @@ def lint(folder):
         with open(wf, encoding="utf-8") as fh: wf_text = fh.read()
     web = platform(folder) == "web"
     if wf_text is not None: problems += workflow_problems(wf_text, WEB_EXTRA if web else ())
-    if web: problems += gate_problems(folder, wf_text, load_run(folder))
+    if web:
+        run = load_run(folder)
+        problems += gate_problems(folder, wf_text, run)
+        problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")
     if not os.path.exists(csvp):
         if not leads_only: problems.append("missing file: findings.csv")
