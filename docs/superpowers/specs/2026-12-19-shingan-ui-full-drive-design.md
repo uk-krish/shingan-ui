@@ -1,6 +1,6 @@
 # shingan-ui 2.5.0: full drive (design)
 
-Date: 2026-12-19. Status: draft for approval. Builds on 2.4.0 (commit 2b8ea03).
+Date: 2026-12-19. Status: approved 2026-12-19. Builds on 2.4.0 (commit 2b8ea03).
 
 ## Intent and the why
 In real use of the 2.4.0 deep drill (PNIM web run), the skill did not finish workflows. In a multi-step task with Next buttons it captured the current page, logged a few issues and moved on. 23 of 58 stages stopped before the final button. The user later found bugs the skill missed, in four kinds: results after the final button, wrong data or logic, visual or layout, and states that need a specific role or data.
@@ -18,7 +18,7 @@ The user's goal: test the whole app, or one module, the way a careful tester wou
 6. Live-only (no source) runs reach full coverage status.
 
 ## Non-goals
-- Android, Flutter and iOS changes. Web first. Android keeps 2.4.0 behaviour (instructions only). The 2.4.1 Android helpers stay parked.
+- Android, Flutter and iOS changes. Web first. Android keeps 2.4.0 behaviour (instructions only). The 2.4.1 Android helpers stay parked. (user decision, 2026-12-19)
 - A fully automatic crawler or test-code generator (approach C below).
 - Backend testing.
 - A recall benchmark. The seeded-app bench was lost with the old workspace (see Constraints). Rebuilding it, and adding the user's missed bugs to it, is a later version.
@@ -121,6 +121,11 @@ In the lint, in addition to the 2.4.0 checks:
 - `workflows.md` is the progress record (stage statuses). A small run file next to it holds: run id, scope, host type, check-screen answers, per-stage timings, and how the run ended (finished, interrupted, narrowed).
 - "Continue" reads both files and starts at the first stage that is `Not started`. It does not redo `Driven` stages, and it reuses the same run id and tag so the ledger stays one list.
 
+### "Checked, no problem found" table (user decision, 2026-12-19)
+- `coverage.md` gets one more table, `## Checked, no problem found`: `Task | Stage or rule | What was checked | Result | Evidence`. For example `T-03 | Total = sum of items | totals after adding 2 items | correct (300) | evidence/invoice/actions.log 14:02`.
+- Facts only: no praise words, and nothing of it goes in `report.md`. The lint rejects a row with no evidence and applies the banned-word list.
+- This is how the user tells "checked and fine" apart from "never checked". It replaces the 2.4.0 ban on any passed list, for this table only.
+
 ### Live-only (no source) runs
 - `coverage.md` status `Reviewed` today needs a source check. When no source folder was given, the note's source part reads `source: not given` and that counts. The card's `Source` field reads "not read", as today.
 - Task map and rules come from the menu and screens only. The report's run line already says `live app only`.
@@ -130,7 +135,7 @@ In the lint, in addition to the 2.4.0 checks:
 - `references/drill.md`: settings table, commit rules (replaced by the table above), test data rules, `Not started`, end-of-task rules.
 - `references/capture-web.md`: intake (scope question, host type), the check screen.
 - `references/pass-workflow.md`: `wrong-result` gap type, rule checks.
-- `references/report-format.md`: completion line, `rules.md`, `created-records.md` columns, `source: not given`.
+- `references/report-format.md`: completion line, the checked table in `coverage.md`, `rules.md`, `created-records.md` columns, `source: not given`.
 - `scripts/lint_report.py`: completion gate checks.
 - `scripts/make_fixture.py`: tag argument.
 - New script(s): data ledger append, progress and estimate update. Names and split are the builder's call.
