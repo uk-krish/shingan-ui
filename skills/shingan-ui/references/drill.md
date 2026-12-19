@@ -41,13 +41,17 @@ Each check writes one `actions.log` line as `HH:MM:SS T-03 s2 <check> -> <what h
 1. **Measure.** The page probe at 375 and 1280 wide (labels, target sizes, headings, contrast). One proof line per width.
 2. **Back and Next.** Press the app's Back, then Next. Is the data you entered kept?
 3. **Refresh.** Reload at this stage. Is the work kept, or are you sent to the start with no message?
-4. **Cancel or close.** With data entered, is there a warning that it will be lost?
+4. **Cancel or close, every way.** With data entered, try each way out the stage has: the Cancel button, Escape, a click outside a dialog or drawer, the close X, and the browser Back. One log line each (`T-03 s2 cancel-button`, `T-03 s2 escape`, `T-03 s2 click-outside`, `T-03 s2 close-x`, `T-03 s2 browser-back`). Is there a warning that the data will be lost, and does Keep editing really keep it?
 5. **Invalid input** for this stage (a bad file from `make_fixture.py ... bad_row`, a wrong date). Does the message say what is wrong and where?
 6. **Empty and long input.** Nothing chosen, an empty file, a 5,000 row file or a very long text. Does the stage advance with nothing, or fail without a message?
 7. **Double click** the primary button. Does it send twice?
 8. **Loading.** A screenshot about 300 ms after a click that sends a request.
 9. **Keyboard.** Tab reaches every control and the primary button, in an order that makes sense.
 10. **Result.** Is the outcome shown in words (success or error), and can the user leave?
+11. **Search or filter, then Back.** On a stage with a search box or a filter: enter a query, open a result, press the browser Back. Is the query still there? Then enter odd input (letters around a phone number, spaces, a very long word). Does the match make sense?
+12. **Resize.** At 375, open the menu or drawer, then widen to 1280. Does it close or lay out again? On a list, is each row still one table row for a screen reader (not one big link)?
+
+These twelve are the minimum on every stage that has a form, a dialog, a drawer or a list. A long task that skips them finds less than a short one that runs them. The report's `Stages` line must not say that the drill was not run at every stage.
 On Android the same checks map to: tap, system Back, rotate the device, kill and relaunch the app (the refresh case), then the same reads from `uiautomator`.
 
 ## Test data (web)

@@ -21,7 +21,7 @@ shingan-ui/
 ```
 # Gap report: <app>
 Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <fast pass | deep pass>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.6.2>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.6.3>
 Previous run: <date or none>
 
 ## Summary
@@ -39,6 +39,10 @@ Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
 ## Data added
 <n> test records are still in the app, tagged SHINGAN-TEST-<run id>. Each row of created-records.md says where it shows and how to remove it. The skill does not remove them.
 ```
+
+When `previous-findings.csv` exists (`run_state.py init` copies the last `findings.csv` there), add the section `## Earlier findings` with one row for every finding in it: `| Earlier ID | Title | Result |`. Result is `Still open`, `Fixed`, or `Not replayed: <reason>`. Still open and Fixed need an `actions.log` line `HH:MM:SS replay G-NNN -> <what you saw>`. `Not replayed` is allowed only when the run did not finish.
+
+Coverage: `coverage.md` also has one line `Consistency: <what was compared, or Not verified: <reason>>`. The lint needs `evidence/consistency.json` when any `*-checks-*.json` exists, and the `Not verified` form when none does.
 The completion line is required in a web live run, and its numbers must match `workflows.md` (the lint checks them).
 Rank by severity, then confidence (Confirmed first), then module. Put the full card of every Blocker in report.md; all other cards go in `modules/<name>.md`.
 
