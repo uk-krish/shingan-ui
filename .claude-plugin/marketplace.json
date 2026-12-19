@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "shingan-ui",
-      "description": "Finds UI, UX and workflow gaps in a web app from its source and a running local or staging copy. Android and iOS: source analysis only.",
+      "description": "Finds bugs, workflow gaps, UI/UX and accessibility issues in a web or Android app from its source and a running local or staging copy, and drives every workflow to the end. iOS: source analysis only.",
       "source": "./",
       "category": "development"
     }
