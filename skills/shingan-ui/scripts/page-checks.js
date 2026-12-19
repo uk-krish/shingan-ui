@@ -8,7 +8,7 @@
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
     const p = n.parentElement, t = n.textContent.trim();
-    if (t && p && !p.closest('script,style,noscript,template') && visible(p)) texts.push(t);
+    if (t && p && !p.closest('script,style,noscript,template,code,pre,kbd,samp') && visible(p)) texts.push(t);
   }
   const LEFT = [/\bundefined\b/, /\bNaN\b/, /\bnull\b/, /\[object Object\]/, /Invalid Date/, /lorem ipsum/i, /\bTODO\b/, /\bFIXME\b/, /\{\{[^}]*\}\}/, /\$\{[^}]*\}/];
   const leftovers = [];
@@ -33,7 +33,7 @@
   }
   const broken = [], stretched = [];
   for (const img of document.querySelectorAll('img')) {
-    if (!visible(img)) continue;
+    if (!visible(img) || (!img.getAttribute('src') && !img.getAttribute('srcset'))) continue;  // lazy placeholders have nothing to load yet
     const id = img.id || (img.getAttribute('src') || '').slice(0, 60), r = img.getBoundingClientRect();
     if (img.complete && img.naturalWidth === 0) { broken.push({ id, alt: img.alt }); continue; }
     const fit = getComputedStyle(img).objectFit;
@@ -45,7 +45,7 @@
   const links = [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href.split('#')[0])
     .filter(h => { try { return new URL(h).origin === location.origin; } catch (_) { return false; } }))].slice(0, 100);
   const MON = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*';
-  const DATE = new RegExp('\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}\\b|\\b' + MON + ' \\d{1,2},? \\d{4}\\b|\\b\\d{1,2} ' + MON + ',? \\d{4}\\b', 'g');
+  const DATE = new RegExp('\\b\\d{4}-\\d{2}-\\d{2}\\b|(?<![\\d.])\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{4}(?![\\d.])|(?<![\\d.])\\d{1,2}/\\d{1,2}/\\d{2}(?![\\d.])|\\b' + MON + ' \\d{1,2},? \\d{4}\\b|\\b\\d{1,2} ' + MON + ',? \\d{4}\\b', 'g');
   const MONEY = /(?:₹|Rs\.?|INR|\$|€|£)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:INR|USD|EUR)\b/g;
   const all = texts.join('\n');
   return {

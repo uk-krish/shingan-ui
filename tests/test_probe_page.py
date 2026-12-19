@@ -8,13 +8,19 @@ except ImportError:
 SITE = {"/": b"""<html><body><h1>Home</h1>
 <style>.a:hover{background:#eee} .b:focus{outline:none} a:focus-visible{outline:2px solid blue}</style>
 <button class="a">Save</button><button class="b">Plain</button>
-<a href="/ok">Fine</a><a href="/missing">Broken</a><a href="/logout">Log out</a></body></html>""",
+<a href="/ok">Fine</a><a class="u" href="/ok">Colour</a><a href="/missing">Broken</a><a href="/logout">Log out</a>
+<style>.t{transition:background .3s} .t:hover{background:#ccc} a.u{text-decoration:none} a.u:focus-visible{outline:none} .u:focus{text-decoration:underline}</style>
+<button class="t">Slow</button>
+<a href="/approve?id=1">Approve</a><a href="/api/items">Items</a><a href="/go">Jump</a></body></html>""",
         "/ok": b"<html><body>ok</body></html>"}
+REDIRECT = "/go"
 
 class Handler(http.server.BaseHTTPRequestHandler):
     hits = []
     def do_GET(self):
         Handler.hits.append(self.path); body = SITE.get(self.path)
+        if self.path == REDIRECT:
+            self.send_response(302); self.send_header("Location", "http://example.org/away"); self.end_headers(); return
         self.send_response(200 if body else 404); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(body or b"no")
     def log_message(self, *a): pass
 
@@ -45,6 +51,19 @@ class Probe(unittest.TestCase):
         log = open(os.path.join(self.out, "home-console-network.log")).read()
         self.assertRegex(log, r"deadlink 404 http://127.0.0.1:\d+/missing")
         self.assertNotIn("/logout", Handler.hits)
+
+    def test_hover_with_transition_counts(self):
+        rows = {r["text"]: r for r in json.load(open(os.path.join(self.out, "home-states.json")))}
+        self.assertTrue(rows["Slow"]["hover_changed"])
+
+    def test_focus_by_text_colour_counts(self):
+        rows = {r["text"]: r for r in json.load(open(os.path.join(self.out, "home-states.json")))}
+        self.assertTrue(rows["Colour"]["focus_visible"])
+
+    def test_state_changing_and_api_links_not_fetched_and_no_redirect_followed(self):
+        for p in ("/approve?id=1", "/api/items"): self.assertNotIn(p, Handler.hits)
+        log = open(os.path.join(self.out, "home-console-network.log")).read()
+        self.assertNotIn("/away", log)
 
 if __name__ == "__main__":
     unittest.main()

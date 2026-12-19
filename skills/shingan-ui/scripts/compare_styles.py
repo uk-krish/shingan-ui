@@ -41,7 +41,7 @@ def style_mismatches(screens):
         major, cnt = Counter(by.values()).most_common(1)[0]
         if cnt / n < MAJORITY: continue
         odd = [{"value": v, "screens": sorted(s for s, x in by.items() if x == v)} for v in sorted(set(by.values()) - {major})]
-        odd = [o for o in odd if len(o["screens"]) / n <= ODD]
+        odd = [o for o in odd if len(o["screens"]) == 1 or len(o["screens"]) / n <= ODD]
         if odd: out.append({"role": role, "prop": prop, "majority": major, "majority_screens": cnt, "odd": odd})
     return out
 

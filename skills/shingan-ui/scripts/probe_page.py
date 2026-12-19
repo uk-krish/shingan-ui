@@ -15,36 +15,37 @@ PROBE = os.path.join(HERE, "..", "references", "sources", "generic-ui-tells", "s
 DEEP_SHOTS = [(375, "light"), (768, "light"), (1280, "light"), (1920, "light"), (375, "dark"), (1280, "dark"), (640, "light-zoom200")]
 
 def shots(deep):
-    """Default: two sizes. Deep (SHINGAN_DEEP=1): all seven views."""
+    """Default: three sizes (375, 768, 1280). Deep (SHINGAN_DEEP=1): all seven views."""
     return DEEP_SHOTS if deep else [(375, "light"), (768, "light"), (1280, "light")]
 CHECKS_JS = open(os.path.join(HERE, "page-checks.js"), encoding="utf-8").read()
 LOOK_JS = """e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.textDecorationLine, s.boxShadow, s.borderColor, s.opacity, s.outlineStyle, s.outlineWidth].join('|'); }"""
-FOCUS_JS = """e => { const s = getComputedStyle(e); return (s.outlineStyle !== 'none' && s.outlineWidth !== '0px') ? 'outline' : [s.boxShadow, s.borderColor, s.backgroundColor].join('|'); }"""
 STATE_ROLES = [("button", "button,[role=button]"), ("link", "a[href]:not([role=button])"), ("input", "input:not([type=hidden]),select,textarea")]
-RISKY = re.compile(r"log-?out|sign-?out|delete|remove|destroy|unsubscribe|reset|cancel", re.I)
+RISKY = re.compile(r"log-?(out|off)|sign-?(out|off)|exit|leave|delete|remove|destroy|unsubscribe|reset|cancel|archive|approve|reject|confirm|verify|activate|deactivate|toggle|publish|revoke|disable|mark-?read|impersonate|/api/", re.I)
 
 def check_states(page):
     """Hover and keyboard focus on up to 3 controls per role: does the look change?"""
     rows = []
+    page.add_style_tag(content="*,*::before,*::after{transition:none!important;animation:none!important}")  # a fade-in must not hide a real hover style
     for role, sel in STATE_ROLES:
         for el in [e for e in page.query_selector_all(sel) if e.is_visible()][:3]:
             try:
                 page.mouse.move(0, 0); base = el.evaluate(LOOK_JS)
                 el.hover(timeout=2000); hovered = el.evaluate(LOOK_JS); page.mouse.move(0, 0)
-                rest = el.evaluate(FOCUS_JS); page.keyboard.press("Shift"); el.focus(); focused = el.evaluate(FOCUS_JS); el.evaluate("e => e.blur()")
+                page.keyboard.press("Shift"); el.focus(); focused = el.evaluate(LOOK_JS); el.evaluate("e => e.blur()")
             except Exception: continue
             rows.append({"role": role, "text": (el.inner_text() or el.get_attribute("value") or el.get_attribute("aria-label") or "").strip()[:30],
-                         "hover_changed": hovered != base, "focus_visible": focused == "outline" or focused != rest})
+                         "hover_changed": hovered != base, "focus_visible": focused != base})
     return rows
 
 def dead_links(ctx, links, limit=30):
-    """GET same-host links (never ones that look like log out or delete); return 'deadlink <status> <url>' lines."""
-    out = []
-    for u in [l for l in links if host_ok(l) and not RISKY.search(l)][:limit]:
-        try: st = ctx.request.get(u, timeout=10000, max_redirects=5).status
+    """GET same-host links (never state-changing looking ones or /api/); a redirect counts as alive and is not followed,
+    so a link can never send a request off the local or staging host. Returns (checked count, 'deadlink <status> <url>' lines)."""
+    out = []; todo = [l for l in links if host_ok(l) and not RISKY.search(l)][:limit]
+    for u in todo:
+        try: st = ctx.request.get(u, timeout=10000, max_redirects=0).status
         except Exception: continue
         if st >= 400: out.append("deadlink %d %s" % (st, u))
-    return out
+    return len(todo), out
 
 def host_ok(url, env=os.environ):
     """Local and staging hosts only. SHINGAN_STAGING=1 lets a named staging host through."""
@@ -114,8 +115,8 @@ def capture(url, out, name, storage_state=None):
                     _dump(data["headings"], out, "%s-headings.json" % name); _dump(data["controls"], out, "%s-controls.json" % name)
                     states = check_states(page); _dump(states, out, "%s-states.json" % name)
                     log_action(out, "states %s 1280px: hover and focus checked on %d controls" % (urlparse(url).path or "/", len(states)))
-                    dead = dead_links(ctx, data["links"]); events.extend(dead)
-                    log_action(out, "links %s: %d same-host links checked, %d dead" % (urlparse(url).path or "/", min(30, len(data["links"])), len(dead)))
+                    checked, dead = dead_links(ctx, data["links"]); events.extend(dead)
+                    log_action(out, "links %s: %d same-host links checked, %d dead" % (urlparse(url).path or "/", checked, len(dead)))
             ctx.close()
         b.close()
     if not saved:

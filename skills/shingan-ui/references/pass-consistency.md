@@ -3,7 +3,7 @@
 This pass finds what looks or reads differently in places where it should look the same, and things left half-done on screen. It reads only `evidence/consistency.json`, which `scripts/compare_styles.py shingan-ui/` writes after capture, plus the screenshots it points to. It needs no source code.
 
 ## Step 1: Run the comparison
-After every screen is captured, run `python3 scripts/compare_styles.py shingan-ui/`. It prints one plain line per result and writes `evidence/consistency.json`. It compares the same kind of element (h1 to h6, body text, labels, buttons, inputs, links, icons) across all screens at 1280 wide, and flags a value only when it is the odd one out: the element appears on at least 3 screens, one value holds at least 60% of them, and the odd value is on at most 25%.
+After every screen is captured, run `python3 scripts/compare_styles.py shingan-ui/`. It prints one plain line per result and writes `evidence/consistency.json`. It compares the same kind of element (h1 to h6, body text, labels, buttons, inputs, links, icons) across all screens at 1280 wide, and flags a value only when it is the odd one out: the element appears on at least 3 screens, one value holds at least 60% of them, and the odd value is on a single screen or on at most 25% of them.
 
 ## Step 2: Check each result in a screenshot
 Open the screenshot of an odd screen and of a majority screen side by side. Drop a result when the difference is plainly on purpose, such as a large hero title on the home page only, a destructive button in red, or a page that is a different product area with its own look. Say in the card's Status why you kept it.
@@ -24,7 +24,7 @@ Name exactly one of these in `Found by` (for example `consistency pass, style-mi
 | `synonyms` (the same action under two names) | `wording-mismatch` | UX | Minor |
 | `date_formats`, `money_formats` | `format-mismatch` | UX | Minor; Major when the formats can be read as different values (03/04 as March or April) |
 | `hover_gaps` | `no-hover-style` | UI | Minor |
-| `no_focus` | `no-focus-style` | Accessibility | Major (WCAG 2.4.7 Focus Visible) |
+| `no_focus` | `no-focus-style` | Accessibility | Major (WCAG 2.4.7 Focus Visible) when a screenshot of the focused control shows no visible change; otherwise Suspected |
 
 One card per problem, not per screen: list every odd screen in Where and the values in Actual. Evidence is the two screenshots and `evidence/consistency.json`.
 

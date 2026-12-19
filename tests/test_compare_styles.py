@@ -31,6 +31,10 @@ class Compare(unittest.TestCase):
         m = [x for x in cs.compare(self.root)["style_mismatches"] if (x["role"], x["prop"]) == ("h1", "fontSize")]
         self.assertEqual(m[0]["majority"], "24px"); self.assertEqual(m[0]["odd"], [{"value": "20px", "screens": ["main/s4"]}])
 
+    def test_odd_one_out_with_exactly_three_screens(self):
+        for i in range(3): self.put("s%d" % i, checks([style("h1", fontSize="20px" if i == 2 else "24px")]))
+        self.assertTrue(any(m["prop"] == "fontSize" for m in cs.compare(self.root)["style_mismatches"]))
+
     def test_no_flag_when_all_same(self):
         self.five_screens()
         self.assertEqual(cs.compare(self.root)["style_mismatches"], [])
