@@ -29,7 +29,8 @@ Start state: Front desk account, Patients page.
 """ % TITLE
 
 DEFAULTS = {
-    "report.md": "# Gap report: Demo\nRun: 2026-12-19 · http://localhost:3000 · live app only · deep pass\n\n## Summary\n1 findings: 0 Blocker, 1 Major, 0 Minor\n\n" + CARD,
+    "report.md": "# Gap report: Demo\nRun: 2026-12-19 · http://localhost:3000 · live app only · deep pass\n\n## Summary\n1 findings: 0 Blocker, 1 Major, 0 Minor\nDriven to the end: 1 of 1 tasks\n\n" + CARD,
+    "run.json": '{"run_id": "20261219-1805", "tag": "SHINGAN-TEST-20261219-1805", "scope": "all", "host": "local", "attended": true, "answers": {}, "timings": [], "ended": "finished"}',
     "coverage.md": "# Coverage\n\n| Module | Screen | Status | Note |\n|---|---|---|---|\n| Patients | New patient | Reviewed | probe at 375 and 1280, states default and error, controls inspected, source: not given, tasks driven |\n",
     "findings.csv": "id,type,module,severity,confidence,title,where,source_file,evidence,found_by\nG-001,workflow,Patients,Major,Confirmed,%s,/patients/new,,evidence/main/actions.log,workflow pass\n" % TITLE,
     "workflows.md": "# Tasks\n\n## T-01 Register a patient (role: Front desk, entry: /patients/new)\n| Stage | Status | Evidence | Note |\n|---|---|---|---|\n| 1 Fill the form | Driven | evidence/main/actions.log | name, phone |\n| 2 Save | Driven | evidence/main/actions.log | saved |\n",

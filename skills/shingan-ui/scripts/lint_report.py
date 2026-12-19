@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Lint a shingan-ui report folder. Exit 0 if clean, 1 with a list of problems."""
-import csv, os, re, sys
+import csv, json, os, re, sys
 
 LABELS = ["Problem", "Impact", "Where", "Steps to verify", "Expected", "Actual", "Fix idea", "Done when", "Status", "Evidence", "Source", "Environment", "Found by"]
 READER_FIELDS = ["Problem", "Impact", "Steps to verify", "Expected", "Actual", "Fix idea", "Done when"]
@@ -85,7 +85,7 @@ def reader_problems(where, gid, title, body, conf):
 TASK_HEAD = re.compile(r"^## (T-\d+) (.+?) \(role: (.+?), entry: (.+?)\)\s*$")
 STAGE_OK = {"Driven", "Stopped by rule", "Not applicable"}
 
-def workflow_problems(text):
+def workflow_problems(text, extra=()):
     out, blocks = [], re.split(r"(?m)^(?=## )", text)
     tasks = [b for b in blocks if b.startswith("## T-")]
     if not tasks: return ["workflows.md: no tasks listed (## T-01 Name (role: X, entry: Y))"]
@@ -101,9 +101,78 @@ def workflow_problems(text):
             n += 1; st, ev = cells[1], cells[2]
             if st.startswith("Blocked"):
                 if not st.startswith("Blocked:") or not st[len("Blocked:"):].strip(): out.append("workflows.md %s: stage '%s' is Blocked with no reason; write 'Blocked: <what is needed>'" % (tid, cells[0]))
-            elif st not in STAGE_OK: out.append("workflows.md %s: bad stage status '%s' (Driven, Stopped by rule, Blocked: <reason>, Not applicable)" % (tid, st))
+            elif st not in STAGE_OK and st not in extra and not (extra and st.startswith("Stopped by rule")): out.append("workflows.md %s: bad stage status '%s' (Driven, Stopped by rule, Blocked: <reason>, Not applicable)" % (tid, st))
             elif st == "Driven" and ev.lower() in ("", "none"): out.append("workflows.md %s: stage '%s' is Driven but cites no evidence" % (tid, cells[0]))
         if not n: out.append("workflows.md %s: task has no stages" % tid)
+    return out
+
+STOP_REASONS = ["database not confirmed disposable", "staging data not allowed", "would notify a real person", "stop-before", "not a record this run created"]
+WEB_EXTRA = {"Not started", "Not applicable (stopped earlier)"}
+NOT_REACHED = "Blocked: not reached in this run"
+
+def _tasks(text):
+    """Yield (task id, [(stage cell, status)]) from workflows.md."""
+    for b in re.split(r"(?m)^(?=## )", text):
+        m = TASK_HEAD.match(b.splitlines()[0]) if b.startswith("## T-") else None
+        if not m: continue
+        stages = []
+        for line in b.splitlines()[1:]:
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))] if line.startswith("|") else []
+            if len(cells) == 4 and cells[0] != "Stage" and not set(cells[0]) <= {"-"}: stages.append((cells[0], cells[1]))
+        yield m.group(1), stages
+
+def _stopped(st): return st.startswith("Stopped by rule: ") and st[len("Stopped by rule: "):].strip() in STOP_REASONS
+
+def completion(text):
+    """(tasks driven to the end, all tasks): the last stage is Driven or stopped for an allowed reason."""
+    ts = list(_tasks(text))
+    return sum(1 for _, st in ts if st and (st[-1][1] == "Driven" or _stopped(st[-1][1]))), len(ts)
+
+def _logs(folder):
+    out = []
+    for root, _, files in os.walk(os.path.join(folder, "evidence")):
+        if "actions.log" in files:
+            with open(os.path.join(root, "actions.log"), encoding="utf-8") as f: out.append(f.read())
+    return "\n".join(out)
+
+def platform(folder):
+    log = _logs(folder)
+    if re.search(r"\bopen\s+https?://", log, re.I): return "web"
+    return "android" if LIVE.search(log) else "none"
+
+def load_run(folder):
+    try:
+        with open(os.path.join(folder, "run.json"), encoding="utf-8") as f: return json.load(f)
+    except (OSError, ValueError): return None
+
+def gate_problems(folder, wf_text, run):
+    """Web live runs: every task driven to the end, or stopped where and why the rules allow."""
+    out = []
+    if run is None: out.append("run.json missing or unreadable")
+    if wf_text is None: return out + ["workflows.md is required for a live run"]
+    log = _logs(folder)
+    for tid, stages in _tasks(wf_text):
+        stop_at = None
+        for i, (cell, st) in enumerate(stages):
+            where = "workflows.md %s: stage '%s'" % (tid, cell)
+            num = re.match(r"(\d+)\b", cell)
+            if not num: out.append(where + " has no number"); continue
+            if stop_at is not None and st != "Not applicable (stopped earlier)":
+                out.append(where + " comes after a stop; mark it 'Not applicable (stopped earlier)'"); continue
+            if st == "Not started": out.append(where + " is Not started; drive it or mark it Blocked")
+            elif st.startswith("Stopped by rule"):
+                if not _stopped(st): out.append(where + " has an unknown stop reason; use 'Stopped by rule: <reason>' with one of: " + "; ".join(STOP_REASONS))
+                elif i < len(stages) - 1: stop_at = i
+            elif st == "Driven" and not re.search(r"(?<![\w-])%s s%s\b" % (re.escape(tid), num.group(1)), log):
+                out.append(where + " is Driven with no log line")
+            elif st == NOT_REACHED and run is not None and run.get("ended") not in ("interrupted", "narrowed", "in progress"):
+                out.append(where + " is '%s' but run.json says the run finished" % NOT_REACHED)
+    n, m = completion(wf_text)
+    rp = os.path.join(folder, "report.md")
+    if os.path.exists(rp):
+        with open(rp, encoding="utf-8") as f: rep = f.read()
+        if "Driven to the end: %d of %d tasks" % (n, m) not in rep:
+            out.append("report.md: completion line must read 'Driven to the end: %d of %d tasks'" % (n, m))
     return out
 
 LIVE = re.compile(r"\bopen\s+https?://|\blaunch\s+[a-z][\w]*\.[\w.]+|\badb\b.*\bam start\b", re.I)
@@ -144,7 +213,12 @@ def lint(folder):
             problems += reader_problems(rel, gid, titles.get(gid, ""), body, conf)
         if os.path.basename(f) == "coverage.md": problems += coverage_problems(t)
     wf = os.path.join(folder, "workflows.md")
-    if os.path.exists(wf): problems += workflow_problems(open(wf, encoding="utf-8").read())
+    wf_text = None
+    if os.path.exists(wf):
+        with open(wf, encoding="utf-8") as fh: wf_text = fh.read()
+    web = platform(folder) == "web"
+    if wf_text is not None: problems += workflow_problems(wf_text, WEB_EXTRA if web else ())
+    if web: problems += gate_problems(folder, wf_text, load_run(folder))
     csvp = os.path.join(folder, "findings.csv")
     if not os.path.exists(csvp):
         if not leads_only: problems.append("missing file: findings.csv")
