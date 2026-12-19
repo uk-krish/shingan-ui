@@ -1,5 +1,6 @@
 ---
 name: shingan-ui
+version: 2.6.1
 description: Use when asked to find UI gaps, UX gaps or workflow gaps in a web, Android or iOS frontend, from its source code, a running local or staging copy, or both. Also use for requests to audit, QA, review or find what is missing or broken in an app's screens, flows, states, forms or accessibility, even when the user does not name a gap type.
 ---
 
@@ -10,6 +11,8 @@ Find what is missing or broken in a frontend and report it so a developer can ve
 Consistency is the point. Capture the app once, then run every pass on that same evidence. Passes that each look at the app on their own disagree with each other and with the app's current state.
 
 ## Before you start
+Say the skill version from this file's `version` line and the folder this SKILL.md was loaded from, in your first message. If the folder is not the installed plugin copy (a plugin cache folder named with the version), say so and stop: an old copy of the skill may be shadowing the new one.
+
 For a web app, read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. For Android (native, Flutter and other frameworks), `references/capture-android.md` is the whole intake (skip the web intake). Read `references/capture-android.md` (source scanner, `adb` live capture, bug catalog; live needs the staging sentence). If it is iOS, read `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
 
 Modes: source only, live app only, both (preferred, it enables the cross-check). A source-only run writes `leads.md`, not `report.md`: with no live check, findings are leads to verify.
@@ -57,7 +60,7 @@ Work one module at a time and write each module's file before the next. Mark eac
 
 ## Output
 Everything goes to `shingan-ui/` in the user's project, in the layout `references/report-format.md` defines. Finish by showing the result in the chat, then point to the files. The chat message has, in this order:
-1. One line: app, mode (source only, live, or both), capture method, date.
+1. One line: app, mode (source only, live, or both), capture method, date, and `shingan-ui <version>`.
 2. The completion line (`Driven to the end: N of M tasks`), how long the run took, and how many records are in `created-records.md`. Counts: Blocker, Major, Minor, and how many are Confirmed, Suspected or Not verified. One line on readability: how many cards the cold read flagged and rewrote, how many are still hard to read, and whether the reader was independent or a self-read. If a previous run exists, add new, fixed and still open.
 3. A table of every Blocker and Major (up to 15 rows, worst first): `ID | Severity | Type | Where | Title`. If there are more, say how many are only in the report.
 4. For each Blocker, the first two steps to verify it by hand, so the reader can try it at once.

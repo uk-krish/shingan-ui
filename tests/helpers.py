@@ -3,6 +3,7 @@ import os, sys
 
 SCRIPTS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "skills", "shingan-ui", "scripts"))
 sys.path.insert(0, SCRIPTS)
+import lint_report
 
 TITLE = "Patient form loses typed details after pressing Back on the review step"
 
@@ -29,7 +30,7 @@ Start state: Front desk account, Patients page.
 """ % TITLE
 
 DEFAULTS = {
-    "report.md": "# Gap report: Demo\nRun: 2026-12-19 · http://localhost:3000 · live app only · deep pass\n\n## Summary\n1 findings: 0 Blocker, 1 Major, 0 Minor\nDriven to the end: 1 of 1 tasks\n\n" + CARD,
+    "report.md": "# Gap report: Demo\nRun: 2026-12-19 · http://localhost:3000 · live app only · deep pass\nSkill: shingan-ui " + lint_report.VERSION + "\n\n## Summary\n1 findings: 0 Blocker, 1 Major, 0 Minor\nDriven to the end: 1 of 1 tasks\n\n" + CARD,
     "run.json": '{"run_id": "20261219-1805", "tag": "SHINGAN-TEST-20261219-1805", "scope": "all", "host": "local", "attended": true, "answers": {}, "timings": [], "ended": "finished"}',
     "coverage.md": "# Coverage\n\n| Module | Screen | Status | Note |\n|---|---|---|---|\n| Patients | New patient | Reviewed | probe at 375 and 1280, states default and error, controls inspected, source: not given, tasks driven |\n",
     "findings.csv": "id,type,module,severity,confidence,title,where,source_file,evidence,found_by\nG-001,workflow,Patients,Major,Confirmed,%s,/patients/new,,evidence/main/actions.log,workflow pass\n" % TITLE,

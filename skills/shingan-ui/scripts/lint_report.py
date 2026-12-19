@@ -15,6 +15,7 @@ BRANDS = {"iPhone", "iPad", "iOS", "iPadOS", "macOS", "iCloud", "iMessage", "eBa
 TRACE = re.compile(r"\b(trace|grep|source code|cited source|open the (?:cited )?(?:source|file)|read the (?:code|source))\b", re.I)
 BANNED = ["consider", "ensure", "seamless", "leverage", "robust", "it is important", "what works well", "best practice"]
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿✅❌]")
+VERSION = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION"), encoding="utf-8").read().strip()
 HEAD = re.compile(r"^## (G-\d+) · (Blocker|Major|Minor) · (Confirmed|Suspected|Not verified) · (UI|UX|Workflow|Accessibility)(?: · (.*?))?\s*$", re.M | re.I)
 CSV_HEADER = "id,type,module,severity,confidence,title,where,source_file,evidence,found_by"
 STATUS = {"Reviewed", "Partly reviewed", "Opened only", "Sampled", "Not verified", "Not started"}
@@ -245,6 +246,10 @@ def lint(folder):
         if EMOJI.search(t): problems.append("%s: emoji found" % rel)
         for w in BANNED:
             if re.search(r"\b" + re.escape(w), t, re.I): problems.append("%s: banned phrase '%s'" % (rel, w))
+        if os.path.basename(f) == "report.md":
+            sk = re.search(r"^Skill: shingan-ui (\S+)\s*$", t, re.M)
+            if not sk: problems.append("report.md: missing 'Skill: shingan-ui %s' line under the Run line" % VERSION)
+            elif sk.group(1) != VERSION: problems.append("report.md: Skill: line says %s but the installed skill is %s; the run used a different copy" % (sk.group(1), VERSION))
         titles = {m.group(1): (m.group(5) or "").strip() for m in HEAD.finditer(t)}
         for gid, body, conf in cards(t):
             ids.add(gid); card_titles[gid] = titles.get(gid, "")
