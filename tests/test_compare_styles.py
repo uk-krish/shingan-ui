@@ -35,6 +35,20 @@ class Compare(unittest.TestCase):
         for i in range(3): self.put("s%d" % i, checks([style("h1", fontSize="20px" if i == 2 else "24px")]))
         self.assertTrue(any(m["prop"] == "fontSize" for m in cs.compare(self.root)["style_mismatches"]))
 
+    def test_capture_with_wrong_real_width_is_ignored(self):
+        for i in range(4): self.put("s%d" % i, checks([style("h1")]))
+        bad = checks([style("h1", fontSize="12px")]); bad["viewport"] = [375, 900]  # file says 1280, browser was still at 375
+        self.put("s4", bad)
+        r = cs.compare(self.root)
+        self.assertEqual(r["style_mismatches"], [])
+        self.assertEqual(r["skipped_views"], ["main/s4 at 1280 (browser was 375 wide)"])
+        self.assertTrue(any("skipped" in l for l in cs.main(self.root)))
+
+    def test_no_1280_captures_is_not_reported_as_clean(self):
+        for i in range(3): self.put("s%d" % i, checks([style("h1")]), width=375)
+        self.assertTrue(any("no 1280" in l for l in cs.main(self.root)))
+        self.assertFalse(any("no consistency problems" in l for l in cs.main(self.root)))
+
     def test_no_flag_when_all_same(self):
         self.five_screens()
         self.assertEqual(cs.compare(self.root)["style_mismatches"], [])
