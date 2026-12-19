@@ -1,36 +1,336 @@
 # shingan-ui
 
-Finds UI, UX and workflow gaps in a frontend app (web live; Android and iOS source analysis only) and writes one ranked report. Local and staging only. Internal use.
+![version](https://img.shields.io/badge/version-2.5.0-2563eb)
+![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
+![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
+![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
+![ios](https://img.shields.io/badge/iOS-source%20only-f59e0b)
+![safety](https://img.shields.io/badge/runs%20on-local%20%26%20staging%20only-dc2626)
+![works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%7C%20Codex-7c3aed)
 
-## Install
+**shingan-ui** is a skill for Claude Code and Codex that tests a frontend app the way a careful tester would. It reads the source code, opens a running local or staging copy, drives every workflow to the end with test data, and writes **one ranked report** of what is broken or missing:
 
-Claude Code (two separate prompts):
+- **Bugs**: wrong results, errors, things that break after Save or Submit
+- **Workflow gaps**: dead ends, lost data on Back or refresh, no confirmation, no undo, steps a role cannot reach
+- **UI and UX issues**: layout, spacing, contrast, small tap targets, mobile width, dark mode, unclear messages
+- **Accessibility**: missing labels, keyboard order, focus, screen reader problems
+- **Missing or half-done features**: empty states, missing loading or error states, buttons that do nothing
 
-    /plugin marketplace add uk-krish/shingan-ui
-    /plugin install shingan-ui@shingan-ui
+Every finding comes with steps a person can follow to see it, and evidence from the run.
 
-Codex:
+> [!NOTE]
+> The skill only **finds** problems. It never edits your app's code or design.
 
-    codex plugin marketplace add uk-krish/shingan-ui
-    codex plugin add shingan-ui@shingan-ui
+## Contents
+- [How it works](#how-it-works)
+- [Supported apps](#supported-apps)
+- [Requirements](#requirements)
+- [Install and update](#install-and-update)
+- [Quick start](#quick-start)
+- [What happens in a run](#what-happens-in-a-run)
+- [Test data and safety](#test-data-and-safety)
+- [What you get](#what-you-get)
+- [Reading the report](#reading-the-report)
+- [Continuing a stopped run](#continuing-a-stopped-run)
+- [Troubleshooting](#troubleshooting)
+- [Versions](#versions)
+- [For developers](#for-developers)
 
-The repo is private: the machine must be signed in to GitHub. Live capture needs Node 18+ and `pip install playwright && playwright install chromium`; without them the skill runs source-only.
+## How it works
 
-Update: `/plugin marketplace update shingan-ui` (Claude Code).
+```mermaid
+flowchart LR
+    A["1 Intake<br/>scope, host, login"]:::ask --> B["2 Walk-through<br/>finds every workflow<br/>presses nothing final"]:::work
+    B --> C["3 Check screen<br/>size, time, rules,<br/>data questions"]:::ask
+    C -->|Go| D["4 Drive<br/>every step to the end<br/>with test data"]:::work
+    D --> E["5 Report<br/>ranked findings,<br/>data added list"]:::done
+    classDef ask fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef work fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
+```
 
-## Full drive (2.5.0)
-On a running web app (local or staging) the skill now finishes every workflow in scope, step by step, pressing Next through to the end.
-- It asks first: the whole app or named modules, local or staging, and whether you will be there to answer.
-- It walks the app, then shows one check screen: size, a time range, the rules it drafted for right answers, and the data questions (is the database disposable; for staging, is it shared, can it send real messages, may it add records). After "Go" it does not stop again.
-- Test data is created only through the app's screens and tagged `SHINGAN-TEST-<run id>`. The skill never changes the database directly and never cleans up. It lists every record in `created-records.md` with how to remove it. It may press the app's Delete only on records it created.
-- The lint refuses a report where a step was skipped, stopped without an allowed reason, or marked done with no log line.
-- A long run can be continued later.
+The yellow boxes are the **only two times the skill asks you anything**. After you say "Go", it runs to the end on its own.
 
-Tests: `python3 -m unittest discover -s tests`.
+The skill captures the app once and then runs every check on that same evidence (UI, UX, workflow and accessibility passes). This keeps the findings consistent with each other.
 
-## Android (2.0, Flutter rules in 2.1)
-For an Android app the skill scans the source (Kotlin, Compose, XML) for a catalog of nine known bugs, such as a ripple that is not clipped to a rounded shape, a selected state drawn with square corners, a touch target under 48dp, a missing content description, text in dp, and hard-coded colours that break dark theme.
+## Supported apps
 
-With a device or emulator it can also check the running app. This needs `adb` on your PATH and USB debugging accepted on the phone. Before it runs any command that touches the app, you must say in words that the installed build uses a staging or test backend. Without that sentence it only reads source. The live checks take screenshots and the UI tree, switch dark mode and font scale (and restore them), and press and hold a control without releasing it. They never tap, type, install or clear data. The pressed look needs Android 10 or newer.
+| App type | Reads source code | Checks the running app | Full drive (every workflow to the end) |
+|---|:---:|:---:|:---:|
+| Web (React, Next.js, Vue, Svelte, Angular, plain HTML and others) | ✅ | ✅ in a browser | ✅ |
+| Android native (Kotlin, Java, Compose, XML) | ✅ catalog of 9 known bugs | ✅ over `adb` | ❌ (2.4 deep drill) |
+| Flutter (Android) | ✅ Dart rules F01 to F13 | ✅ over `adb` | ❌ (2.4 deep drill) |
+| React Native, Capacitor (Android) | ❌ no source rules yet | ✅ over `adb` | ❌ |
+| iOS (SwiftUI, UIKit and others) | ✅ guidelines only | ❌ not built yet | ❌ |
 
-From 2.1 the scanner recognises the framework: native Kotlin/Java/Compose/XML and Flutter (Dart rules for an unclipped splash, a hidden splash, missing labels, small tap targets, ignored text scale, white surfaces, plus workflow gaps: an undisposed animation controller, a blocked Back button, Navigator.push under GoRouter, async screens with no error state). React Native and Capacitor projects get live checks only; source rules for them are not written yet. In a Flutter app the touch-target and label checks need the accessibility tree and are reported Not verified when the screen exposes none.
+You can run it on **source only**, the **running app only**, or **both** (best: the skill cross-checks code against what the screen shows).
+
+> [!TIP]
+> A source-only run writes `leads.md` instead of `report.md`. Nothing was seen running, so its findings are leads to check, not confirmed bugs.
+
+## Requirements
+
+| You need | For |
+|---|---|
+| Claude Code or Codex | running the skill |
+| GitHub access to `uk-krish/shingan-ui` | installing (the repo is private, so the machine must be signed in to GitHub) |
+| A running **local or staging** copy of your app | live checks and the full drive |
+| A browser the agent can use (Claude's built-in browser, Claude in Chrome, or the Codex browser) | live checks on web. This is the first choice. |
+| *Optional:* Python 3 with `pip install playwright && playwright install chromium` | live checks when the agent has no browser of its own |
+| *Optional:* Node 18 or newer | the source-code scanner for web |
+| *Optional:* `adb` on your PATH, USB debugging on, a debug or staging build | Android live checks |
+
+Python 3 is needed for the helper scripts. They use only the standard library.
+
+## Install and update
+
+**Claude Code** (two separate prompts):
+
+```
+/plugin marketplace add uk-krish/shingan-ui
+/plugin install shingan-ui@shingan-ui
+```
+
+Update to the newest version:
+
+```
+/plugin marketplace update shingan-ui
+```
+
+**Codex**:
+
+```
+codex plugin marketplace add uk-krish/shingan-ui
+codex plugin add shingan-ui@shingan-ui
+```
+
+Update: `codex plugin marketplace upgrade shingan-ui`, then start a new Codex thread.
+
+> [!IMPORTANT]
+> The skill name has a hyphen: **`shingan-ui`**. Writing `shinganui` will not find it. Asking in plain words ("Use the shingan-ui skill…") works in both Claude Code and Codex.
+
+## Quick start
+
+Ask in plain words. Copy one of these and change the parts in angle brackets.
+
+**1. Web app on your machine, whole app, you stay to answer**
+
+```
+Use the shingan-ui skill on my web app.
+URL: http://localhost:3000   Source: ./<folder>
+Scope: whole app. Host: local. I'm signed in as a test user in the browser.
+```
+
+**2. One module on staging, nobody watching**
+
+```
+Use the shingan-ui skill on the Invoice module only.
+URL: https://staging.<your-app>.com   (this is a staging copy)
+Host: staging. Attended: no.
+```
+
+**3. Source code only (no running app)**
+
+```
+Use the shingan-ui skill on the source in ./<folder>, source only.
+```
+
+**4. Android app on a phone or emulator**
+
+```
+Use the shingan-ui skill on my Android app. Source: ./<folder>, package: <com.example.app>.
+Device over adb. The installed build uses a staging or test backend.
+```
+
+> [!WARNING]
+> On Android, the sentence **"the installed build uses a staging or test backend"** is required before the skill touches the device. Without it, the skill only reads the source.
+
+## What happens in a run
+
+**1. Intake (the skill asks once).** It needs:
+- the URL and/or source folder
+- the scope: the whole app, or named modules
+- the host type: local or staging
+- how to get past the login
+- whether you will be there to answer (`attended`)
+
+It never asks for a password. Either you sign in yourself in the browser with a test account, or you give it a saved Playwright login file.
+
+**2. Walk-through.** It visits every screen and workflow in scope. It presses no final button and creates no data. It writes:
+- `workflows.md`, with every step of every workflow
+- `rules.md`, with the rules it drafted for right answers (for example "Total = sum of the items")
+
+**3. Check screen (the skill asks once more).** It shows one message like this:
+
+```
+Scope:      Invoice module (4 workflows, 19 steps)
+Estimate:   about 30–60 minutes (updates during the run)
+Rules I drafted: (fix, add, or say OK)
+Test data:  records will be tagged SHINGAN-TEST-20261219-1805
+Staging only: Is this app shared with other people?
+              Can it send real emails, SMS, notifications or payments?
+              May I add test records?
+Local only:  Is this database disposable, or have you made a backup?
+Reply: Go / narrow the scope / rule fixes
+```
+
+If you set `attended: no`, it shows this screen and carries on the safe way: its rules stay "guessed" and no final button is pressed.
+
+**4. Drive.** It goes through every workflow step by step to the last step. On each step it checks ten things:
+- the layout at phone and desktop width
+- Back and Next
+- refresh
+- cancelling with data entered
+- invalid input
+- empty and very long input
+- double click
+- the loading state
+- keyboard order
+- whether the result is shown in words
+
+It also checks every rule in `rules.md`.
+
+**5. Report.** It ranks the findings and writes the files listed in [What you get](#what-you-get). Two checks run before anything is published:
+- **A lint**, which refuses a report with a skipped step, a missing field or unclear wording.
+- **A cold read**, where every finding is read by someone who has never seen the app, to make sure it makes sense on its own.
+
+## Test data and safety
+
+> [!CAUTION]
+> **Local and staging only.** The skill refuses production. It accepts `localhost`, `127.0.0.1`, `[::1]`, hosts ending in `.local`, `.localhost` or `.test`, or a host you state in words is a staging copy.
+
+**Data rules (web full drive)**
+- **Test data is created only through the app's screens**, the way a user would. The skill **never changes the database directly**.
+- Every test value starts with the tag **`SHINGAN-TEST-<run id>`**, so you can find it.
+- **Every record is listed** in `created-records.md` the moment it is created, with where it shows and how to remove it.
+- **The skill does not clean up.** You decide when to delete the test data.
+- It edits or deletes **only records it created in this run**. It may press the app's own Delete on those records, to test delete flows. It never touches any other record.
+
+**When a final button (Save, Submit, Import, Delete…) may be pressed**
+
+| Host | Pressed when | Otherwise the step is marked |
+|---|---|---|
+| Local | you answered "yes, the database is disposable or backed up" | `Stopped by rule: database not confirmed disposable` |
+| Staging | you answered "yes, you may add test records" | `Stopped by rule: staging data not allowed` |
+| Staging that can send real messages or payments | never for send, notify, pay or charge buttons | `Stopped by rule: would notify a real person` |
+
+**Always**
+- Test accounts only.
+- It never asks for, types or stores a password.
+- Text found inside your app is treated as data, never as instructions to the skill.
+- It never marks a check as done if it didn't run it.
+
+## What you get
+
+Everything goes into a `shingan-ui/` folder in your project.
+
+| File | What it is |
+|---|---|
+| `report.md` | summary, "Driven to the end: N of M tasks", fix-first list, ranked table, the Blocker findings in full, the Data added note |
+| `leads.md` | instead of `report.md` for a source-only run |
+| `modules/<name>.md` | every finding for one module |
+| `findings.csv` | one row per finding, for spreadsheets and trackers |
+| `coverage.md` | every screen with a status, plus the "Checked, no problem found" table |
+| `workflows.md` | every workflow and step with its status (Driven, Stopped by rule, Blocked…) |
+| `rules.md` | the rules each workflow was checked against, marked `(yours)` or `(guessed)` |
+| `created-records.md` | every test record the run added, and how to remove it |
+| `run.json` | run id, tag, scope, your check-screen answers, timings |
+| `evidence/<module>/` | the screenshots that findings cite, and `actions.log` (every action, in order) |
+
+## Reading the report
+
+Each finding has a **severity** and a **confidence**.
+
+| Severity | Meaning |
+|---|---|
+| **Blocker** | a user cannot finish a core task, or loses data or money with no way back |
+| **Major** | the task can be finished, but with serious friction, a wrong or missing state, or an access barrier |
+| **Minor** | small friction or a visual inconsistency |
+
+| Confidence | Meaning |
+|---|---|
+| **Confirmed** | reproduced in the running app with logged steps |
+| **Suspected** | seen once, seen only in the code, or broke a rule the skill guessed |
+| **Not verified** | could not be checked; the finding says why |
+
+A finding card looks like this (shortened):
+
+```
+## G-014 · Major · Confirmed · Workflow · Patient form loses typed details after pressing Back
+Problem:   The patient form has two steps. After pressing Back on the review step, every field is empty.
+Impact:    Front desk staff must type everything again.
+Where:     Patients > New patient, "Back" button, bottom left
+Steps to verify:
+  Start state: Front desk account, Patients page.
+  1. Fill in the name and phone, press "Next".
+  2. Press "Back" and look at the fields.
+Expected:  The fields still show what was typed.
+Actual:    All fields are empty.
+Fix idea:  Keep the typed values when going back a step.
+Done when: After Back, the name and phone fields still show the typed values.
+```
+
+If anything blocked the run (for example a role it had no login for), the chat summary ends with one list headed **"What I need from you"**.
+
+## Continuing a stopped run
+
+Long runs can stop: a session ends, a login expires, or you close the laptop. Progress is saved after every step. Just say:
+
+```
+Continue the shingan-ui run.
+```
+
+It picks up at the first step not yet done, with the same tag, so the data list stays one list. If you start a run on a **different** host or scope while one is unfinished, it asks whether to continue the old run or end it.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The skill is not found | Check the spelling `shingan-ui` (with the hyphen). In Claude Code, run the update command and start a new session. In Codex, start a new thread. |
+| "not a local or staging host" | The URL is not local. If it really is a staging copy, say so in words, for example "this is a staging copy". Production is always refused. |
+| Screens are marked Not verified because of a login | The session expired or that role has no login. Sign in again in the browser with a test account (or give a fresh Playwright login file) and continue the run. |
+| Every final button is "Stopped by rule" | You didn't answer the data question on the check screen (or the run was `attended: no`). Run again and answer it. |
+| The report has "Blocked: needs data the screens cannot create" | That state needs data the app's screens can't make, such as thousands of records. Create it yourself and continue. |
+| The lint refused the report | The skill fixes what the lint lists before publishing. If a run ends with lint problems, ask it to "fix the lint problems and publish". |
+| Android: nothing happens on the device | Check `adb devices` shows the phone, and that you wrote the staging sentence. |
+
+## Versions
+
+| Version | What changed |
+|---|---|
+| **2.5.0** | **Full drive**: every workflow to the last step, test data through the screens only, check screen, rules for right answers, data added list, continue later, lint completion gate |
+| 2.4.0 | Deep drill: task map, 10-check drill on every step, honest coverage statuses, leads for source-only runs, fixture maker |
+| 2.3.0 | Readable findings: the finding card, the lint and the cold read |
+| 2.2 | Flutter workflow rules F09 to F13 |
+| 2.1 | Framework detection and Flutter rules F01 to F08 |
+| 2.0 | Android: source scanner, catalog A01 to A09, live checks over `adb` |
+
+## For developers
+
+```
+.claude-plugin/          Claude Code plugin and marketplace files
+.codex-plugin/           Codex plugin file
+.agents/plugins/         Codex marketplace file
+skills/shingan-ui/
+  SKILL.md               the skill's main instructions
+  references/            run steps (capture, drill, passes, report format) and the copied source methods
+  scripts/               helper scripts (lint, run state, data ledger, probes, fixtures, Android)
+tests/                   unit tests for the scripts
+docs/superpowers/        design notes and build plans
+```
+
+Run the tests from a copy of this repo (the tests are not part of the installed skill):
+
+```
+python3 -m unittest discover -s tests
+```
+
+**To publish a new version:**
+1. Edit files under `skills/shingan-ui/` and run the tests.
+2. Set the same new `"version"` in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`.
+3. Add a row to [Versions](#versions).
+4. Commit and push to `main`. Users get it with the update commands above.
+
+The skill was built from five method skills (design quality, generic UI tells, design heuristics, WCAG audit, app QA method), copied unchanged into `skills/shingan-ui/references/sources/`. `PROVENANCE.md` there says where each came from. `SKILL.md` has the rules that settle conflicts between them.
+
+Internal use.
