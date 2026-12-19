@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="330" viewBox="0 0 1280 330" role="img" aria-label="A run in five steps: intake, walk-through, check screen, drive, report">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<rect width="1280" height="330" rx="20" fill="#f8fafc" stroke="#e2e8f0"/>
+<g font-family="Segoe UI, Helvetica, Arial, DejaVu Sans, sans-serif">
+<text x="40" y="52" font-size="26" font-weight="700" fill="#0f172a">A run in five steps</text>
+<text x="40" y="80" font-size="17" fill="#475569">The skill asks you only twice. After you say Go, it runs to the end on its own.</text>
+<rect x="40" y="112" width="212" height="170" rx="16" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<circle cx="74" cy="148" r="18" fill="#d97706"/><text x="74" y="155" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="102" y="155" font-size="19" font-weight="700" fill="#0f172a">Intake</text>
+<text x="58" y="200" font-size="16" fill="#334155">scope, host, login,</text><text x="58" y="224" font-size="16" fill="#334155">attended?</text>
+<rect x="58" y="242" width="114" height="26" rx="13" fill="#fff" stroke="#d97706"/><text x="115.0" y="260" font-size="14" font-weight="600" text-anchor="middle" fill="#d97706">You answer</text>
+<path d="M258 197H286" stroke="#64748b" stroke-width="3" marker-end="url(#a)"/>
+<rect x="292" y="112" width="212" height="170" rx="16" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<circle cx="326" cy="148" r="18" fill="#2563eb"/><text x="326" y="155" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">2</text>
+<text x="354" y="155" font-size="19" font-weight="700" fill="#0f172a">Walk-through</text>
+<text x="310" y="200" font-size="16" fill="#334155">finds every workflow,</text><text x="310" y="224" font-size="16" fill="#334155">presses nothing final</text>
+<rect x="310" y="242" width="105" height="26" rx="13" fill="#fff" stroke="#2563eb"/><text x="362.5" y="260" font-size="14" font-weight="600" text-anchor="middle" fill="#2563eb">Automatic</text>
+<path d="M510 197H538" stroke="#64748b" stroke-width="3" marker-end="url(#a)"/>
+<rect x="544" y="112" width="212" height="170" rx="16" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<circle cx="578" cy="148" r="18" fill="#d97706"/><text x="578" y="155" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">3</text>
+<text x="606" y="155" font-size="19" font-weight="700" fill="#0f172a">Check screen</text>
+<text x="562" y="200" font-size="16" fill="#334155">size, time, rules,</text><text x="562" y="224" font-size="16" fill="#334155">data questions</text>
+<rect x="562" y="242" width="114" height="26" rx="13" fill="#fff" stroke="#d97706"/><text x="619.0" y="260" font-size="14" font-weight="600" text-anchor="middle" fill="#d97706">You answer</text>
+<path d="M762 197H790" stroke="#64748b" stroke-width="3" marker-end="url(#a)"/>
+<rect x="796" y="112" width="212" height="170" rx="16" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<circle cx="830" cy="148" r="18" fill="#2563eb"/><text x="830" y="155" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">4</text>
+<text x="858" y="155" font-size="19" font-weight="700" fill="#0f172a">Drive</text>
+<text x="814" y="200" font-size="16" fill="#334155">every step to the end,</text><text x="814" y="224" font-size="16" fill="#334155">10 checks per step</text>
+<rect x="814" y="242" width="105" height="26" rx="13" fill="#fff" stroke="#2563eb"/><text x="866.5" y="260" font-size="14" font-weight="600" text-anchor="middle" fill="#2563eb">Automatic</text>
+<path d="M1014 197H1042" stroke="#64748b" stroke-width="3" marker-end="url(#a)"/>
+<rect x="1048" y="112" width="212" height="170" rx="16" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<circle cx="1082" cy="148" r="18" fill="#16a34a"/><text x="1082" y="155" font-size="19" font-weight="700" text-anchor="middle" fill="#fff">5</text>
+<text x="1110" y="155" font-size="19" font-weight="700" fill="#0f172a">Report</text>
+<text x="1066" y="200" font-size="16" fill="#334155">ranked findings,</text><text x="1066" y="224" font-size="16" fill="#334155">data added list</text>
+<rect x="1066" y="242" width="105" height="26" rx="13" fill="#fff" stroke="#16a34a"/><text x="1118.5" y="260" font-size="14" font-weight="600" text-anchor="middle" fill="#16a34a">Automatic</text>
+<text x="1240" y="312" font-size="14" text-anchor="end" fill="#64748b">Progress is saved after every step. Say "Continue the shingan-ui run" to pick up where it stopped.</text>
+</g></svg>

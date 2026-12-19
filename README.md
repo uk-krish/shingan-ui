@@ -1,5 +1,7 @@
 # shingan-ui
 
+![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
+
 ![version](https://img.shields.io/badge/version-2.5.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
@@ -38,18 +40,9 @@ Every finding comes with steps a person can follow to see it, and evidence from 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["1 Intake<br/>scope, host, login"]:::ask --> B["2 Walk-through<br/>finds every workflow<br/>presses nothing final"]:::work
-    B --> C["3 Check screen<br/>size, time, rules,<br/>data questions"]:::ask
-    C -->|Go| D["4 Drive<br/>every step to the end<br/>with test data"]:::work
-    D --> E["5 Report<br/>ranked findings,<br/>data added list"]:::done
-    classDef ask fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef work fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
-```
+![A run in five steps: intake, walk-through, check screen, drive, report. You answer only at intake and the check screen.](docs/images/how-a-run-works.svg)
 
-The yellow boxes are the **only two times the skill asks you anything**. After you say "Go", it runs to the end on its own.
+The yellow steps are the **only two times the skill asks you anything**. After you say "Go", it runs to the end on its own.
 
 The skill captures the app once and then runs every check on that same evidence (UI, UX, workflow and accessibility passes). This keeps the findings consistent with each other.
 
@@ -239,6 +232,8 @@ Everything goes into a `shingan-ui/` folder in your project.
 
 ## Reading the report
 
+![Example: the check screen before the drive, and one finding card from the report](docs/images/sample-output.svg)
+
 Each finding has a **severity** and a **confidence**.
 
 | Severity | Meaning |
@@ -316,6 +311,7 @@ skills/shingan-ui/
   references/            run steps (capture, drill, passes, report format) and the copied source methods
   scripts/               helper scripts (lint, run state, data ledger, probes, fixtures, Android)
 tests/                   unit tests for the scripts
+docs/images/             README pictures (SVG)
 docs/superpowers/        design notes and build plans
 ```
 
