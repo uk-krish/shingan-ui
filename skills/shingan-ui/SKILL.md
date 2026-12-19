@@ -32,6 +32,7 @@ A live web run is a **full drive**: it finishes every workflow in scope, step by
 | UI | `sources/design-quality/reference/audit.md`, `layout.md`, `typeset.md`, `colorize.md`; `sources/generic-ui-tells/reference/tells.md`, `web.md`; `sources/design-heuristics/METHOD.md` sections 3 and 4 |
 | UX | `sources/design-quality/reference/critique.md`, `critique-rubric.md`, `clarify.md`, `harden.md`, `onboard.md`, `operate.md`; `sources/design-heuristics/METHOD.md` sections 1 and 2; `sources/generic-ui-tells/reference/performance.md` |
 | Workflow | `pass-workflow.md`; `sources/app-qa-method/METHOD.md` Phases 5 and 7 |
+| Consistency | `pass-consistency.md` and `evidence/consistency.json` (run `scripts/compare_styles.py shingan-ui/` first) |
 | Accessibility | `sources/wcag-audit/METHOD.md`; the accessibility part of `sources/design-quality/reference/audit.md`; `rtl.md` only for right-to-left screens |
 | Platform (native source) | for Android first `android-catalog.json` and the scanner hits (`capture-android.md`); `sources/design-quality/reference/ios.md` or `android.md`, `audit.native.md`, `adapt.native.md`; `sources/generic-ui-tells/reference/ios.md` or `android.md`, `stacks.md` |
 
