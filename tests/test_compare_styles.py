@@ -117,5 +117,23 @@ class Compare(unittest.TestCase):
     def test_empty_folder(self):
         self.assertEqual(cs.compare(self.root)["style_mismatches"], [])
 
+class Scale(Compare):
+    def test_too_many_sizes_families_weights(self):
+        for i in range(8): self.put("s%d" % i, checks([style("p", fontSize="%dpx" % (10 + 2 * i), fontFamily="F%d, sans" % (i % 3), fontWeight=str(100 * (i % 6 + 1)))]))
+        kinds = {x["kind"] for x in cs.compare(self.root)["scale"]}
+        self.assertEqual(kinds, {"text sizes", "font families", "font weights"})
+
+    def test_sizes_one_px_apart_on_three_screens(self):
+        for i in range(3): self.put("s%d" % i, checks([style("p", fontSize="14px"), style("p", fontSize="15px")]))
+        self.assertEqual([x["kind"] for x in cs.compare(self.root)["scale"]], ["sizes 1px apart"])
+
+    def test_one_px_apart_on_two_screens_is_fine(self):
+        for i in range(2): self.put("s%d" % i, checks([style("p", fontSize="14px"), style("p", fontSize="15px")]))
+        self.assertEqual(cs.compare(self.root)["scale"], [])
+
+    def test_line_height_normal_and_zero_not_compared(self):
+        for i in range(5): self.put("s%d" % i, checks([style("h1", lineHeight="normal" if i == 4 else ("0px" if i == 3 else "24px"))]))
+        self.assertFalse(any(m["prop"] == "lineHeight" for m in cs.compare(self.root)["style_mismatches"]))
+
 if __name__ == "__main__":
     unittest.main()

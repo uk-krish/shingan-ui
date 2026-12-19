@@ -37,22 +37,36 @@ def check_states(page):
                          "hover_changed": hovered != base, "focus_visible": focused != base})
     return rows
 
-def dead_links(ctx, links, limit=30):
+def dead_links(ctx, links, limit=30, allowed=()):
     """GET same-host links (never state-changing looking ones or /api/); a redirect counts as alive and is not followed,
     so a link can never send a request off the local or staging host. Returns (checked count, 'deadlink <status> <url>' lines)."""
-    out = []; todo = [l for l in links if host_ok(l) and not RISKY.search(l)][:limit]
+    out = []; todo = [l for l in links if host_ok(l, allowed=allowed) and not RISKY.search(l)][:limit]
     for u in todo:
         try: st = ctx.request.get(u, timeout=10000, max_redirects=0).status
         except Exception: continue
         if st >= 400: out.append("deadlink %d %s" % (st, u))
     return len(todo), out
 
-def host_ok(url, env=os.environ):
-    """Local and staging hosts only. SHINGAN_STAGING=1 lets a named staging host through."""
+def intake_hosts(out):
+    """The staging site named at intake: run.json (in the run folder above the evidence folder) when its host is staging."""
+    d = os.path.abspath(out)
+    for _ in range(4):
+        f = os.path.join(d, "run.json")
+        if os.path.exists(f):
+            try: run = json.load(open(f, encoding="utf-8"))
+            except Exception: return set()
+            h = (urlparse(run.get("site") or "").hostname or "").lower()
+            return {h} if run.get("host") == "staging" and h else set()
+        d = os.path.dirname(d)
+    return set()
+
+def host_ok(url, env=os.environ, allowed=()):
+    """Local hosts, the staging site given at intake (`allowed`), and hosts named in SHINGAN_STAGING (comma list; "1" trusts none)."""
     if "\\" in url or "@" in urlparse(url).netloc: return False  # Chromium reads \ as /, so the real host differs
     h = (urlparse(url).hostname or "").lower()
     if h in ("localhost", "127.0.0.1", "::1") or h.endswith((".local", ".localhost", ".test")): return True
-    return env.get("SHINGAN_STAGING") == "1"
+    named = {x.strip().lower() for x in env.get("SHINGAN_STAGING", "").split(",") if x.strip() and x.strip() != "1"}
+    return h in named or h in allowed
 
 def summarize(path, width, controls, headings):
     """One proof line per measured page, kept in actions.log when evidence files are pruned."""
@@ -80,8 +94,8 @@ def launch(p):
     except Exception: return p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
 
 def capture(url, out, name, storage_state=None):
-    os.makedirs(out, exist_ok=True)
-    if not host_ok(url):
+    os.makedirs(out, exist_ok=True); allowed = intake_hosts(out)
+    if not host_ok(url, allowed=allowed):
         log_action(out, "NOT VERIFIED %s: not a local or staging host; nothing captured" % url); return None
     events, saved = [], 0
     with sync_playwright() as p:
@@ -89,7 +103,7 @@ def capture(url, out, name, storage_state=None):
         for width, scheme in shots(os.environ.get("SHINGAN_DEEP") == "1"):
             ctx = b.new_context(viewport={"width": width, "height": 900}, color_scheme="dark" if scheme == "dark" else "light", storage_state=storage_state)
             page = ctx.new_page(); bad = []
-            page.on("request", lambda r, bad=bad: bad.append(r.url) if r.is_navigation_request() and not host_ok(r.url) else None)
+            page.on("request", lambda r, bad=bad: bad.append(r.url) if r.is_navigation_request() and not host_ok(r.url, allowed=allowed) else None)
             if (width, scheme) == (1280, "light"):
                 page.on("console", lambda m: events.append("console %s: %s" % (m.type, m.text)))
                 page.on("response", lambda r: events.append("response %s %s" % (r.status, r.url)) if r.status >= 400 else None)
@@ -115,7 +129,7 @@ def capture(url, out, name, storage_state=None):
                     _dump(data["headings"], out, "%s-headings.json" % name); _dump(data["controls"], out, "%s-controls.json" % name)
                     states = check_states(page); _dump(states, out, "%s-states.json" % name)
                     log_action(out, "states %s 1280px: hover and focus checked on %d controls" % (urlparse(url).path or "/", len(states)))
-                    checked, dead = dead_links(ctx, data["links"]); events.extend(dead)
+                    checked, dead = dead_links(ctx, data["links"], allowed=allowed); events.extend(dead)
                     log_action(out, "links %s: %d same-host links checked, %d dead" % (urlparse(url).path or "/", checked, len(dead)))
             ctx.close()
         b.close()
@@ -127,5 +141,5 @@ def capture(url, out, name, storage_state=None):
 if __name__ == "__main__":
     # optional 4th argument: a Playwright storage-state file the user saved after signing in themselves
     ok = capture(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
-    if ok is None: print("NOT VERIFIED: not a local or staging host (set SHINGAN_STAGING=1 only for a staging copy)"); sys.exit(4)
+    if ok is None: print("NOT VERIFIED: not a local or staging host (the staging site is the one given at intake; SHINGAN_STAGING=host1,host2 may add more)"); sys.exit(4)
     if not ok: print("NOT VERIFIED: login wall, expired session or page did not load; see actions.log"); sys.exit(3)

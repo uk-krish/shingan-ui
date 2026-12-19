@@ -189,7 +189,7 @@ def consistency_problems(folder):
 
 REPLAY_ROW = re.compile(r"^\|\s*(G-\d+)\s*\|[^|]*\|\s*([^|]+?)\s*\|\s*$", re.M)
 
-def replay_problems(folder, run, report_text):
+def replay_problems(folder, run, report_text, card_ids=(), csv_ids=()):
     """Every finding from the earlier run (previous-findings.csv) gets a result in report.md and a 'replay G-NNN' log line."""
     prev = os.path.join(folder, "previous-findings.csv")
     if not os.path.exists(prev): return []
@@ -204,6 +204,45 @@ def replay_problems(folder, run, report_text):
             if run is not None and run.get("ended") == "finished": out.append("report.md: earlier finding %s is 'Not replayed' but run.json says the run finished; replay it" % gid)
         elif res not in ("Still open", "Fixed"): out.append("report.md: earlier finding %s result must be Still open, Fixed or Not replayed: <reason>" % gid)
         elif not re.search(r"\breplay %s\b" % re.escape(gid), log): out.append("report.md: earlier finding %s is %s but no log line 'replay %s' shows the replay" % (gid, res, gid))
+        elif res == "Still open":  # an open bug keeps its ID and is ranked with the new ones
+            if gid not in card_ids: out.append("report.md: earlier finding %s is Still open but has no card; keep its ID and write the card" % gid)
+            if gid not in csv_ids: out.append("findings.csv: earlier finding %s is Still open but has no row" % gid)
+    return out
+
+RESULT_KEYS = ["style_mismatches", "near_colors", "scale", "failed_fonts", "leftovers", "broken_images", "stretched_images", "capitalization",
+               "synonyms", "date_formats", "money_formats", "hover_gaps", "no_focus", "dead_links"]
+
+def result_problems(folder, texts, card_bodies):
+    """Every non-empty consistency.json result needs a card, or a line 'Consistency <result>: ignored|checked, fine: <reason>'.
+    Page captures must also say so when hover/focus or dead links were not checked."""
+    out, ev = [], os.path.join(folder, "evidence")
+    try:
+        with open(os.path.join(ev, "consistency.json"), encoding="utf-8") as f: res = json.load(f)
+    except (OSError, ValueError): res = {}
+    alltext = "\n".join(texts)
+    for key in RESULT_KEYS:
+        if not res.get(key): continue
+        line = re.search(r"^Consistency %s: (ignored|checked), fine: \S" % key, alltext, re.M)
+        if not line and not any(("consistency %s" % key) in b.lower() for b in card_bodies):
+            out.append("consistency.json has %s results; write a card (Found by: consistency %s) or the line 'Consistency %s: ignored|checked, fine: <reason>'" % (key, key, key))
+    files = [f for _, _, fs in os.walk(ev) for f in fs]
+    if any("-checks-" in f for f in files):
+        if not any(f.endswith("-states.json") for f in files) and not re.search(r"^Hover and focus: Not verified: \S", alltext, re.M):
+            out.append("no hover and focus data; run probe_page.py or write 'Hover and focus: Not verified: <reason>'")
+        if not re.search(r"\blinks \S+: \d+ same-host links checked", _logs(folder)) and not re.search(r"^Dead links: Not verified: \S", alltext, re.M):
+            out.append("no dead-link check logged; run probe_page.py or write 'Dead links: Not verified: <reason>'")
+    return out
+
+def round_problems(folder, report_text):
+    """Once findings-ledger.csv exists, the report names the round and the next step."""
+    lp = os.path.join(folder, "findings-ledger.csv")
+    if not os.path.exists(lp): return []
+    with open(lp, encoding="utf-8") as f: rs = [int(r["round"]) for r in csv.DictReader(f)]
+    n = max(rs or [0]); out = []
+    m = re.search(r"^Round (\d+):", report_text or "", re.M)
+    if not m: out.append("report.md: missing 'Round %d: <what this round found>' line (findings-ledger.csv exists)" % n)
+    elif int(m.group(1)) != n: out.append("report.md: says Round %s but findings-ledger.csv is at round %d; run scripts/rounds.py update shingan-ui/" % (m.group(1), n))
+    if not re.search(r"^Next round: \S", report_text or "", re.M): out.append("report.md: missing 'Next round: <hint>' line (copy it from rounds.py)")
     return out
 
 FINAL_LINE = re.compile(r"(?<![\w-])(T-\d+) (s\d+) final\b")
@@ -304,7 +343,12 @@ def lint(folder):
         run = load_run(folder)
         problems += gate_problems(folder, wf_text, run)
         problems += consistency_problems(folder)
-        problems += replay_problems(folder, run, _read(os.path.join(folder, "report.md")))
+        rtext = _read(os.path.join(folder, "report.md"))
+        card_list = [c for f in files if os.path.exists(f) for c in cards(_read(f))]
+        csv_ids = [r["id"] for r in csv.DictReader(open(os.path.join(folder, "findings.csv"), encoding="utf-8"))] if os.path.exists(os.path.join(folder, "findings.csv")) else []
+        problems += replay_problems(folder, run, rtext, {c[0] for c in card_list}, csv_ids)
+        problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
+        problems += round_problems(folder, rtext)
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")
     if not os.path.exists(csvp):

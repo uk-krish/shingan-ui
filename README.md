@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.6.3-2563eb)
+![version](https://img.shields.io/badge/version-2.7.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -295,7 +295,8 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 
 | Version | What changed |
 |---|---|
-| **2.6.3** | The lint now rejects a web report with no style comparison (or no honest `Consistency: Not verified` line), and one that does not give every earlier finding a result. A new run keeps the last `findings.csv` as `previous-findings.csv`. The drill set has 12 checks, including every way out of a dialog, search then Back, and resize |
+| **2.7.0** | Rounds: `scripts/rounds.py update` keeps `findings-ledger.csv` across runs and prints the round, a rough count of bugs left, a stop rule and a next-round hint. A run can focus on one task (`Charter:` line). Still-open earlier findings keep their ID and get a card. Every non-empty consistency result needs a card or a `Consistency <result>:` line; hover, focus and dead-link checks that did not run must say so. The style comparison checks the type scale. Runs resume only for the same host, scope and site; the staging site given at intake is allowed without an env variable (`SHINGAN_STAGING=1` trusts no host) |
+| 2.6.3 | The lint now rejects a web report with no style comparison (or no honest `Consistency: Not verified` line), and one that does not give every earlier finding a result. A new run keeps the last `findings.csv` as `previous-findings.csv`. The drill set has 12 checks, including every way out of a dialog, search then Back, and resize |
 | 2.6.2 | Test data is ordered by what each task needs (`needs: T-NN`); the style comparison skips captures taken at the wrong real width |
 | 2.6.1 | The skill says its version and the folder it loaded from at the start, and stops if an old copy is shadowing the installed one. The report summary line shows the version |
 | 2.6.0 | **Consistency**: style inventory on every screen and a cross-screen odd-one-out comparison (fonts, sizes, colours, buttons, icons), leftover text (`undefined`, `NaN`, `Lorem ipsum`…), broken and stretched images, dead links (read-only GET on same-host links, skipping log out, delete, approve and `/api/`, never following redirects), hover and focus checks, wording and date or money format mixes, tablet width by default |

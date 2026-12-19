@@ -3,7 +3,7 @@ from datetime import datetime
 import helpers  # noqa: F401
 import run_state
 
-T1, T2 = datetime(2026, 12, 19, 18, 5), datetime(2026, 12, 20, 9, 30)
+T1, T2 = datetime(2026, 12, 19, 18, 5, 0), datetime(2026, 12, 20, 9, 30, 0)
 
 class RunState(unittest.TestCase):
     def setUp(self):
@@ -11,17 +11,17 @@ class RunState(unittest.TestCase):
     def tearDown(self): self.tmp.cleanup()
 
     def test_init_writes_in_progress_and_tag(self):
-        self.assertEqual(run_state.init(self.d, "local", "all", True, now=T1), "20261219-1805")
+        self.assertEqual(run_state.init(self.d, "local", "all", True, now=T1), "20261219-180500")
         r = run_state.load(self.d)
-        self.assertEqual((r["tag"], r["ended"], r["host"], r["attended"]), ("SHINGAN-TEST-20261219-1805", "in progress", "local", True))
+        self.assertEqual((r["tag"], r["ended"], r["host"], r["attended"]), ("SHINGAN-TEST-20261219-180500", "in progress", "local", True))
 
     def test_init_resumes_unfinished_run(self):
         run_state.init(self.d, "local", "all", True, now=T1)
-        self.assertEqual(run_state.init(self.d, "local", "all", True, now=T2), "20261219-1805")
+        self.assertEqual(run_state.init(self.d, "local", "all", True, now=T2), "20261219-180500")
 
     def test_init_after_finished_starts_new(self):
         run_state.init(self.d, "local", "all", True, now=T1); run_state.end(self.d, "finished")
-        self.assertEqual(run_state.init(self.d, "staging", "Invoice", False, now=T2), "20261220-0930")
+        self.assertEqual(run_state.init(self.d, "staging", "Invoice", False, now=T2), "20261220-093000")
 
     def test_new_run_keeps_earlier_findings_for_replay(self):
         os.makedirs(self.d, exist_ok=True)
@@ -65,4 +65,29 @@ class ReviewFixes(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             run_state.init(d, "local", "all", True, now=T1)
             with self.assertRaises(ValueError) as e: run_state.init(d, "staging", "all", True, now=T2)
-            self.assertIn("unfinished run 20261219-1805 on local", str(e.exception))
+            self.assertIn("unfinished run 20261219-180500 on local", str(e.exception))
+
+class Release27(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.d = self.tmp.name
+    def tearDown(self): self.tmp.cleanup()
+
+    def test_other_site_refused_same_site_resumed(self):
+        rid = run_state.init(self.d, "staging", "all", True, "https://a.test", now=T1)
+        self.assertEqual(run_state.init(self.d, "staging", "all", True, "https://a.test", now=T2), rid)
+        with self.assertRaises(ValueError): run_state.init(self.d, "staging", "all", True, "https://b.test", now=T2)
+
+    def test_narrowed_run_is_over(self):
+        run_state.init(self.d, "local", "all", True, "http://localhost:3000", now=T1); run_state.end(self.d, "narrowed")
+        self.assertEqual(run_state.init(self.d, "local", "Invoice", True, "http://localhost:3000", now=T2), "20261220-093000")
+
+    def test_answer_only_known_keys_and_yes_no(self):
+        run_state.init(self.d, "local", "all", True, now=T1)
+        for k, v in (("colour", "yes"), ("shared", "maybe")):
+            with self.assertRaises(ValueError): run_state.answer(self.d, k, v)
+        run_state.answer(self.d, "allow_records", "no")
+        self.assertEqual(run_state.load(self.d)["answers"], {"allow_records": "no"})
+
+    def test_no_temp_file_left(self):
+        run_state.init(self.d, "local", "all", True, now=T1)
+        self.assertEqual(sorted(os.listdir(self.d)), ["run.json"])
