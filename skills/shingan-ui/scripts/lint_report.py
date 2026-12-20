@@ -209,7 +209,7 @@ def load_run(folder):
     except (OSError, ValueError): return None
     return run if isinstance(run, dict) else None
 
-def gate_problems(folder, wf_text, run):
+def gate_problems(folder, wf_text, run, sizes=True):
     """Web live runs: every task driven to the end, or stopped where and why the rules allow."""
     out = []
     if run is None: out.append("run.json missing or unreadable")
@@ -263,7 +263,7 @@ def gate_problems(folder, wf_text, run):
             out.append("report.md: add the line 'Checks skipped: %d of %d' (counted from actions.log; a skipped check is one logged as 'skipped <check>: <reason>')" % (sk, slots))
         if driven and depth in ("Deep", "Deep Drill") and not charter and slots and sk / slots > 0.25:
             out.append("report.md: %s skipped %d of %d checks; a %s run runs most of them. Drive the checks, use Basic, or name one task with a Charter line" % (depth, sk, slots, depth))
-        if depth in ("Deep", "Deep Drill") and not charter and driven and not (all(re.search(r"\bprobe \S+ %dpx\b" % w, log) for w in (375, 768, 1280))
+        if sizes and depth in ("Deep", "Deep Drill") and not charter and driven and not (all(re.search(r"\bprobe \S+ %dpx\b" % w, log) for w in (375, 768, 1280))
                                                                               or re.search(r"^Sizes: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
             out.append("report.md: Deep needs probe lines at 375, 768 and 1280 in actions.log, or the line 'Sizes: Not verified: <reason>' (a Charter run is exempt)")
         k = sum(1 for _, sts in _tasks(wf_text) if any(st.startswith("Stopped by rule") for _, st in sts))
@@ -462,19 +462,22 @@ def lint(folder):
     wf_text = None
     if os.path.exists(wf):
         with open(wf, encoding="utf-8") as fh: wf_text = fh.read()
-    web = platform(folder) == "web"
-    if wf_text is not None: problems += workflow_problems(wf_text, WEB_EXTRA if web else ())
-    if web:
+    plat = platform(folder)
+    web, drive = plat == "web", plat in ("web", "android")
+    if wf_text is not None: problems += workflow_problems(wf_text, WEB_EXTRA if drive else ())
+    if drive:
         run = load_run(folder)
-        problems += gate_problems(folder, wf_text, run)
-        problems += consistency_problems(folder)
+        problems += gate_problems(folder, wf_text, run, sizes=web)  # Android sizes are checked in A4
+        if not web and run is not None and (run.get("answers") or {}).get("backend_confirmed") != "yes":
+            problems.append("run.json: an Android drive needs answers.backend_confirmed = yes (the user said the installed build uses a staging or test backend); run_state.py answer <folder> backend_confirmed yes")
+        if web: problems += consistency_problems(folder)
         rtext = _read(os.path.join(folder, "report.md"))
         card_list = [c for f in files if os.path.exists(f) for c in cards(_read(f))]
         csv_ids = [r["id"] for r in csv.DictReader(open(os.path.join(folder, "findings.csv"), encoding="utf-8"))] if os.path.exists(os.path.join(folder, "findings.csv")) else []
         problems += replay_problems(folder, run, rtext, {c[0] for c in card_list}, csv_ids)
         problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         problems += round_problems(folder, rtext)
-        problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))
+        if web: problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")
     if not os.path.exists(csvp):

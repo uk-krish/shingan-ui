@@ -11,11 +11,12 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 HOSTS, ENDS = ("local", "staging"), ("finished", "interrupted", "narrowed")
-ANSWERS = ("disposable", "shared", "notify", "allow_records")
+ANSWERS = ("disposable", "shared", "notify", "allow_records", "backend_confirmed")  # backend_confirmed: Android only, the user said the installed build uses a staging or test backend
 
 def origin(url):
     """scheme://host:port in lower case, default port filled in; None for no URL. A path or trailing slash never counts."""
     if not url: return None
+    if url.startswith("android:"): return url.strip().lower()  # an Android app has a package id, not a URL
     u = urlparse(url); port = u.port or {"http": 80, "https": 443}.get(u.scheme)
     return "%s://%s:%s" % (u.scheme, (u.hostname or "").lower(), port)
 
