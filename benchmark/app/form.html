@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New order</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a href="index.html">Home</a><a href="list.html">Patients</a><a href="form.html">New order</a></nav>
+<h1>New order</h1>
+<form onsubmit="return false">
+<label for="p">Price</label><input id="p" value="50">
+<label for="n">Quantity</label><input id="n" value="3">
+<label for="ph">Phone</label><input id="ph">
+<p>Total: <span id="t">$150.00</span></p>
+<button id="save">Save</button><button type="button" class="danger" id="del">Delete order</button>
+</form>
+<p id="msg"></p>
+<script>
+function tot(){document.getElementById("t").textContent="$"+(parseFloat(p.value)*parseInt(n.value)+parseInt(n.value)).toFixed(2)}
+p.oninput=n.oninput=tot;
+save.onclick=function(){msg.textContent="Saved"};   /* saves even when Phone has letters or Price is negative */
+</script></body></html>
