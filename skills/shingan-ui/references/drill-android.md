@@ -31,3 +31,19 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 - A Flutter screen may give no UI tree (`empty_tree_reason`). Then `tap_label` cannot find controls: tap by coordinates read from the screenshot, and write the label checks as `Not verified: no UI tree`.
 - Use no `pm clear`, no uninstall, no install, no change of other apps.
 - A skip needs a real reason that names this stage. `not verified here` is not a reason.
+
+## Sizes and depth words
+| Depth | What the log must show |
+|---|---|
+| Basic | The 4 checks (back-next, refresh, invalid, result). No size lines needed. |
+| Deep (default) | All 12 checks, and `probe` lines at **360, 411 and 800 dp** (small phone, phone, tablet) for the screens you review. Or the line `Sizes: Not verified: <reason>`. A `Charter:` round is exempt. |
+| Deep Drill | Deep, plus a `view <screen> dark` line and a `view <screen> font200` line, or `Deep Drill views: Not verified: <reason>`. |
+
+How to capture them:
+
+    for dp in (360, 411, 800):
+        d.with_width_dp(dp, lambda: d.probe("<screen>"))        # logs: probe <screen> <dp>dp: N small targets, M unlabeled controls
+    d.with_dark(lambda: d.screenshot("<screen>-dark"));  d.log("view <screen> dark")
+    d.with_font_scale(2.0, lambda: d.screenshot("<screen>-font200"));  d.log("view <screen> font200")
+
+The screen size and the old size are put back after each step, even when it fails. If the emulator or phone cannot take a size (some real phones refuse `wm size`), write `Sizes: Not verified: <reason>`. A 800 dp width on a small phone screen is a squeezed phone, not a real tablet: say so in the finding.
