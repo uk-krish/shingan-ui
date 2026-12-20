@@ -21,7 +21,7 @@ shingan-ui/
 ```
 # Gap report: <app>
 Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <fast pass | deep pass>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.7.1>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.7.2>
 Previous run: <date or none>
 Charter: <the one task the user named; leave this line out for a full run>
 Round <N>: <what this round found, for example "5 findings, 1 new"> (once findings-ledger.csv exists)
@@ -30,6 +30,7 @@ Next round: <the hint rounds.py printed>
 ## Summary
 <N> findings: <n> Blocker, <n> Major, <n> Minor
 Driven to the end: <n> of <m> tasks (<what stopped the rest, one short clause each>)
+Stopped before the final button: <k>
 Coverage: <n> of <n> screens reviewed, <n> partly reviewed, <n> opened only, <n> sampled, <n> not verified (see coverage.md)
 Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
 
@@ -130,7 +131,7 @@ Header with run line and totals. Table: `Module | Screen | Status | Note`. Statu
 
 | Status | A screen gets it when | Its note must |
 |---|---|---|
-| Reviewed | all five checks are done and logged | cover each of: probe (measured at 375 and 1280 wide), states (the default and one other), controls (every main control inspected), source (handlers and error paths read), tasks (every task that starts here is Driven or Stopped by rule) |
+| Reviewed | all five checks are done and logged; `actions.log` has `probe` lines at 375 and 1280 (scripts/probe_page.py writes them), and the note never says a check was not done | cover each of: probe (measured at 375 and 1280 wide), states (the default and one other), controls (every main control inspected), source (handlers and error paths read), tasks (every task that starts here is Driven or Stopped by rule) |
 | Partly reviewed | some of the five are done | start the missing part with `missing:` and say what |
 | Opened only | the page loaded and nothing else was done | say nothing more is needed |
 | Sampled | one of several screens that share a template | say `N of M` opened |
