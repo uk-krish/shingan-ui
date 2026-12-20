@@ -4,7 +4,7 @@ and the drive actions tap, type_text, key, back, swipe and wait_for (staging onl
 Every adb call is appended to <out>/actions.log. System settings it changes are restored even when a step fails.
 App-touching commands (screenshot, ui_dump, press_hold) need staging_confirmed=True: the user said in words that the
 installed build uses a staging or test backend."""
-import os, re, shlex, subprocess, time
+import json, os, re, shlex, subprocess, time
 import android_checks as ck
 
 class NotVerified(Exception):
@@ -14,6 +14,14 @@ class Device:
     def __init__(self, adb="adb", serial=None, out=".", staging_confirmed=False):
         self.adb, self.serial, self.out, self.staging = adb, serial, out, staging_confirmed
         os.makedirs(out, exist_ok=True)
+
+    @classmethod
+    def for_run(cls, folder, **kw):
+        """A Device whose staging sentence comes from run.json (answers.backend_confirmed == yes), never from the caller."""
+        try: yes = json.load(open(os.path.join(folder, "run.json"), encoding="utf-8")).get("answers", {}).get("backend_confirmed") == "yes"
+        except (OSError, ValueError, AttributeError): yes = False
+        kw.setdefault("out", os.path.join(folder, "evidence", "android"))
+        return cls(staging_confirmed=yes, **kw)
 
     def log(self, text):
         with open(os.path.join(self.out, "actions.log"), "a") as f: f.write("%s %s\n" % (time.strftime("%H:%M:%S"), text))

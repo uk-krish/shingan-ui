@@ -70,11 +70,11 @@ class Gate(unittest.TestCase):
         out = lint(**{"evidence/main/actions.log": LOG + "10:01:00 adb shell am start -n com.demo/.Main\n", "run.json": None})
         self.assertIn("run.json missing or unreadable", out)
 
-    def test_android_keeps_old_rules(self):
+    def test_android_drive_is_gated_like_web(self):
+        # 2.9.0: an Android drive (adb am start / launch) gets the web gates; before, it passed with none.
         out = lint(**{"evidence/main/actions.log": "10:00:00 launch com.demo.app\n10:00:01 T-01 s1 a -> b\n", "run.json": None,
-                      "workflows.md": wf(("1 Fill the form", "Driven"), ("2 Save", "Stopped by rule")),
-                      "report.md": helpers.DEFAULTS["report.md"].replace("Driven to the end: 1 of 1 tasks\n", "")})
-        self.assertEqual(out, "")
+                      "workflows.md": wf(("1 Fill the form", "Driven"), ("2 Save", "Stopped by rule"))})
+        self.assertIn("run.json missing or unreadable", out)
 
     def test_stop_before_counts_as_end(self):
         self.assertEqual(lint_report.completion(wf(("1 Fill the form", "Driven"), ("2 Save", "Stopped by rule: stop-before"))), (1, 1))
