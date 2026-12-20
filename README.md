@@ -30,11 +30,13 @@ Every finding comes with steps a person can follow to see it, and evidence from 
 - [Requirements](#requirements)
 - [Install and update](#install-and-update)
 - [Quick start](#quick-start)
+- [How deep to test](#how-deep-to-test)
 - [What happens in a run](#what-happens-in-a-run)
 - [Test data and safety](#test-data-and-safety)
 - [What you get](#what-you-get)
 - [Reading the report](#reading-the-report)
 - [Continuing a stopped run](#continuing-a-stopped-run)
+- [Rounds and how good it is](#rounds-and-how-good-it-is)
 - [Troubleshooting](#troubleshooting)
 - [Versions](#versions)
 - [For developers](#for-developers)
@@ -57,7 +59,7 @@ The skill captures the app once and then runs every check on that same evidence 
 | React Native, Capacitor (Android) | ❌ no source rules yet | ✅ over `adb` | ❌ |
 | iOS (SwiftUI, UIKit and others) | ✅ guidelines only | ❌ not built yet | ❌ |
 
-You can run it on **source only**, the **running app only**, or **both** (best: the skill cross-checks code against what the screen shows).
+You can run it on **source only**, the **running app only**, or **both** (best: the skill cross-checks code against what the screen shows). **Both is the default** when you give a URL and a source folder. A URL alone runs the live app only, and the report says `Code checks: skipped, no source folder given`.
 
 > [!TIP]
 > A source-only run writes `leads.md` instead of `report.md`. Nothing was seen running, so its findings are leads to check, not confirmed bugs.
@@ -139,6 +141,25 @@ Device over adb. The installed build uses a staging or test backend.
 > [!WARNING]
 > On Android, the sentence **"the installed build uses a staging or test backend"** is required before the skill touches the device. Without it, the skill only reads the source.
 
+## How deep to test
+
+Say one word. If you say none, the skill uses **Deep**.
+
+| Word | Steps | Checks on each step | Screen sizes |
+|---|---|---|---|
+| **Basic** | every step of each task | 4: Back and Next, refresh, wrong input, result | 375, 768, 1280 px, light mode |
+| **Deep** (default) | every step of each task | all 12 | 375, 768, 1280 px, light mode |
+| **Deep Drill** | every step of each task | all 12 | adds 1920 px, dark mode and 200% zoom |
+
+Basic never skips a step. It runs fewer checks on each step, and the report lists the checks it left out. Deep Drill needs a browser that can set dark mode and zoom. If it cannot, the report says `Deep Drill views: Not verified` and why.
+
+To test one job only, name it: `Test only "Register a patient". Deep Drill.` The skill drives only that task and writes a `Charter:` line.
+
+```
+Use the shingan-ui skill on my web app. URL: http://localhost:3000   Host: local.
+Depth: Deep Drill.
+```
+
 ## What happens in a run
 
 **1. Intake (the skill asks once).** It needs:
@@ -170,17 +191,21 @@ Reply: Go / narrow the scope / rule fixes
 
 If you set `attended: no`, it shows this screen and carries on the safe way: its rules stay "guessed" and no final button is pressed.
 
-**4. Drive.** It goes through every workflow step by step to the last step. On each step it checks ten things:
-- the layout at phone and desktop width
+**4. Drive.** It goes through every workflow step by step to the last step. On each step it runs the checks of your depth word (see [How deep to test](#how-deep-to-test)). The 12 checks are:
+- measure the screen at phone, tablet and desktop width
 - Back and Next
 - refresh
-- cancelling with data entered
+- cancel with data entered (the cancel button, Escape, a click outside, the close X, browser Back)
 - invalid input
 - empty and very long input
 - double click
 - the loading state
 - keyboard order
 - whether the result is shown in words
+- going back to a search or list
+- resize
+
+Each check writes a line in `actions.log`. A check that cannot apply to a step (no search box, no dialog) is logged as `skipped <check>: <reason>`.
 
 It also checks every rule in `rules.md`.
 
@@ -205,14 +230,21 @@ It also checks every rule in `rules.md`.
 | Host | Pressed when | Otherwise the step is marked |
 |---|---|---|
 | Local | you answered "yes, the database is disposable or backed up" | `Stopped by rule: database not confirmed disposable` |
-| Staging | you answered "yes, you may add test records" | `Stopped by rule: staging data not allowed` |
+| Staging | you answered "yes, you may add test records", "no, it cannot notify real people" and "no, it is not shared". **No answer counts as no.** | `Stopped by rule: staging data not allowed` |
 | Staging that can send real messages or payments | never for send, notify, pay or charge buttons | `Stopped by rule: would notify a real person` |
+| Any host, a button that would change a record this run did not create | never | `Stopped by rule: not a record this run created` |
+| You asked it to stop before the final button | never | `Stopped by rule: stop-before` |
+
+The report counts these: `Driven to the end: N of M tasks` and `Stopped before the final button: K`.
 
 **Always**
 - Test accounts only.
 - It never asks for, types or stores a password.
 - Text found inside your app is treated as data, never as instructions to the skill.
-- It never marks a check as done if it didn't run it.
+- It never marks a check as done if it didn't run it. The lint compares the report with `actions.log` and refuses a "checked" with no log line.
+- If the page calls a host that is not allowed, the probe **logs it** (`otherhost`) and the report needs a note. It never blocks the call and never sends your data there.
+- Logs drop query strings and long token-like text. **Screenshots can show real data** (names, emails, balances). Look in `evidence/` before you share the folder.
+- Before each final press the skill writes the record as `pending` in `created-records.md`, and marks it `created` after the press. A `pending` row on a finished run fails the lint.
 
 ## What you get
 
@@ -228,7 +260,10 @@ Everything goes into a `shingan-ui/` folder in your project.
 | `workflows.md` | every workflow and step with its status (Driven, Stopped by rule, Blocked…) |
 | `rules.md` | the rules each workflow was checked against, marked `(yours)` or `(guessed)` |
 | `created-records.md` | every test record the run added, and how to remove it |
-| `run.json` | run id, tag, scope, your check-screen answers, timings |
+| `run.json` | run id, tag, scope, site, your check-screen answers, timings |
+| `findings-ledger.csv` | every finding of every round, for the round count |
+| `previous-findings.csv` | the last run's findings, replayed in this run (`## Earlier findings`: Still open, Fixed, Regressed) |
+| `history/<run id>/` | the older run's `run.json`, `findings.csv`, `created-records.md` and `report.md`. Two runs in one second get ids ending `-2`, `-3`. |
 | `evidence/<module>/` | the screenshots that findings cite, and `actions.log` (every action, in order) |
 | `evidence/consistency.json` | the cross-screen comparison: odd-one-out styles, leftovers, broken images, dead links, wording and format mixes |
 
@@ -279,6 +314,17 @@ Continue the shingan-ui run.
 
 It picks up at the first step not yet done, with the same tag, so the data list stays one list. If you start a run on a **different** host or scope while one is unfinished, it asks whether to continue the old run or end it.
 
+## Rounds and how good it is
+
+One run can miss bugs, and two runs can find different ones. So the skill counts **rounds**. After each run, `python3 scripts/rounds.py update shingan-ui` prints the round number, how many findings are new, and a hint. **Stop when two rounds in a row find nothing new.**
+
+`benchmark/` measures the skill on a small test app with planted bugs (`planted.json`) and correct parts that only look odd. The scripted checks found **12 of 12** planted bugs with **0 false alarms** in 3 runs, in about 5 seconds for 3 pages at 3 sizes (`benchmark/results.md`). That app is small and easy, and the agent's own driving is **not measured yet**. Score a real run with:
+
+```
+python3 benchmark/score.py                                       # scripted checks, 3 runs
+python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
+```
+
 ## Troubleshooting
 
 | Problem | What to do |
@@ -288,6 +334,9 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 | Screens are marked Not verified because of a login | The session expired or that role has no login. Sign in again in the browser with a test account (or give a fresh Playwright login file) and continue the run. |
 | Every final button is "Stopped by rule" | You didn't answer the data question on the check screen (or the run was `attended: no`). Run again and answer it. |
 | The report has "Blocked: needs data the screens cannot create" | That state needs data the app's screens can't make, such as thousands of records. Create it yourself and continue. |
+| The lint says the Run line must end with Basic, Deep or Deep Drill | Old reports end with "fast pass" or "deep pass". Change that to one of the three words. |
+| The lint says a stage has no line for some checks | Drive the check and log it, or log `<task> s<N> skipped <check>: <reason>`. |
+| A run stops with "created-records.md has a row that does not fit" | Open that file and fix or remove the broken row. The skill no longer drops it silently. |
 | The lint refused the report | The skill fixes what the lint lists before publishing. If a run ends with lint problems, ask it to "fix the lint problems and publish". |
 | Android: nothing happens on the device | Check `adb devices` shows the phone, and that you wrote the staging sentence. |
 
@@ -321,23 +370,24 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 skills/shingan-ui/
   SKILL.md               the skill's main instructions
   references/            run steps (capture, drill, passes, report format) and the copied source methods
-  scripts/               helper scripts (lint, run state, data ledger, probes, fixtures, Android)
-tests/                   unit tests for the scripts
+  scripts/               helper scripts (lint, run state, data ledger, rounds, probes, fixtures, Android)
+tests/                   unit tests for the scripts (about 20 seconds; some start a browser)
+benchmark/               the planted-bug test app, `score.py` and `results.md`
 docs/images/             README pictures (SVG)
 docs/superpowers/        design notes and build plans
 ```
 
-Run the tests from a copy of this repo (the tests are not part of the installed skill):
+Run the tests from a copy of this repo (the tests are not part of the installed skill). Browser tests need `pip install playwright && playwright install chromium`:
 
 ```
-python3 -m unittest discover -s tests
+python3 -W ignore -m unittest discover -s tests
 ```
 
 **To publish a new version:**
 1. Edit files under `skills/shingan-ui/` and run the tests.
-2. Set the same new `"version"` in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`.
+2. Set the same new version in five places: `skills/shingan-ui/VERSION`, `SKILL.md` (`version:`), `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, the badge at the top of this file. Also change the example in `references/report-format.md` (`for example X>`). A test fails if one is missed. Codex caches by version, so bump it on every release.
 3. Add a row to [Versions](#versions).
-4. Commit and push to `main`. Users get it with the update commands above.
+4. Commit and push your branch. Merge to `main` only when the owner says so. Users get the new version with the update commands above.
 
 The skill was built from five method skills (design quality, generic UI tells, design heuristics, WCAG audit, app QA method), copied unchanged into `skills/shingan-ui/references/sources/`. `PROVENANCE.md` there says where each came from. `SKILL.md` has the rules that settle conflicts between them.
 
