@@ -37,12 +37,12 @@ class Lint(unittest.TestCase):
     def test_a_charter_run_is_exempt(self):
         rep = REPORT.replace("Run:", "Charter: replay of earlier findings\nRun:", 1)
         self.assertNotIn("Deep needs probe lines", lint(NO_DP, **dict(OK, **{"report.md": rep})))
-    def test_deep_drill_android_needs_dark_and_font200(self):
+    def test_deep_drill_android_needs_dark(self):
         rep = REPORT.replace("live app only · Deep", "live app only · Deep Drill")
         self.assertIn("Deep Drill needs views", lint(ALOG, **dict(OK, **{"report.md": rep})))
-    def test_deep_drill_android_views_pass_with_the_lines(self):
+    def test_deep_drill_android_views_pass_with_the_line(self):
         rep = REPORT.replace("live app only · Deep", "live app only · Deep Drill")
-        log = ALOG + "10:20:00 view /patients/new dark\n10:20:01 view /patients/new font200\n"
+        log = ALOG + "10:20:00 view /patients/new dark\n"
         self.assertNotIn("Deep Drill needs", lint(log, **dict(OK, **{"report.md": rep})))
 
 if __name__ == "__main__": unittest.main()

@@ -226,9 +226,13 @@ def gate_problems(folder, wf_text, run, plat="web"):
     names = BASIC_CHECKS if depth == "Basic" else None
     if depth == "Basic" and not re.search(r"^Basic did not run: \S", rep, re.M):
         out.append("report.md: a Basic run needs the line 'Basic did not run: <checks>' naming the %d checks it left out" % (len(CHECKS) - len(BASIC_CHECKS)))
-    views = ("view", " dark", "font200") if plat == "android" else ("at 1920px", " dark", "zoom200")
+    views = ("view", " dark") if plat == "android" else ("at 1920px", " dark")
     if depth == "Deep Drill" and not (all(x in log for x in views) or re.search(r"^Deep Drill views: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
-        out.append("report.md: Deep Drill needs views at %s in actions.log, or the line 'Deep Drill views: Not verified: <reason>'" % ("dark and font200 (200% text size)" if plat == "android" else "1920px, dark and 200% zoom"))
+        out.append("report.md: Deep Drill needs views at %s in actions.log, or the line 'Deep Drill views: Not verified: <reason>'" % ("dark" if plat == "android" else "1920px and dark"))
+    big = "font200" if plat == "android" else "zoom200"  # 200% zoom or text runs only when the user asks (run.json answers.big_text = yes)
+    ans = (run or {}).get("answers"); ans = ans if isinstance(ans, dict) else {}
+    if ans.get("big_text") == "yes" and big not in log and not re.search(r"^Big text: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M):
+        out.append("report.md: the user asked for big text (200%%); actions.log needs a %s view, or the line 'Big text: Not verified: <reason>'" % big)
     driven = []
     for tid, stages in _tasks(wf_text):
         stop_at = None

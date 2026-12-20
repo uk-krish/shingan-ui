@@ -2,7 +2,7 @@
 """Capture one page: screenshots, DOM probe, heading order, control styles, console and network logs.
 Usage: python3 scripts/probe_page.py <url> <evidence_dir> <name> [storage_state.json]
 Exit 3 means the page redirected to a login; nothing is kept and the screen is Not verified.
-Default: 375, 768 and 1280 light; set SHINGAN_DEEP=1 for 1920, dark and 200% zoom too.
+Default: 375, 768 and 1280 light; set SHINGAN_DEEP=1 for 1920 and dark too. 200% zoom only when the user asks: SHINGAN_BIG_TEXT=1.
 Writes <name>-<width>-<scheme>.png, <name>-checks-<width>.json (page-checks.js: probe, styles, leftovers, images, links,
 formats), <name>-dom-<width>.json, <name>-headings.json, <name>-controls.json, <name>-states.json (hover and focus),
 <name>-console-network.log (console, failed requests, `otherhost <url>` for requests to a host that is not allowed, dead links) and appends lines to actions.log. Local and staging pages only."""
@@ -12,11 +12,12 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROBE = os.path.join(HERE, "..", "references", "sources", "generic-ui-tells", "scripts", "dom-probe.js")
-DEEP_SHOTS = [(375, "light"), (768, "light"), (1280, "light"), (1920, "light"), (375, "dark"), (1280, "dark"), (640, "light-zoom200")]
+DEEP_SHOTS = [(375, "light"), (768, "light"), (1280, "light"), (1920, "light"), (375, "dark"), (1280, "dark")]
+BIG_TEXT_SHOT = (640, "light-zoom200")  # only when the user asked for big text (SHINGAN_BIG_TEXT=1)
 
-def shots(deep):
-    """Default: three sizes (375, 768, 1280). Deep (SHINGAN_DEEP=1): all seven views."""
-    return DEEP_SHOTS if deep else [(375, "light"), (768, "light"), (1280, "light")]
+def shots(deep, big_text=False):
+    """Default: three sizes (375, 768, 1280). Deep Drill (SHINGAN_DEEP=1): plus 1920 and dark. Big text (SHINGAN_BIG_TEXT=1, only when the user asked): plus 200% zoom."""
+    return (DEEP_SHOTS if deep else [(375, "light"), (768, "light"), (1280, "light")]) + ([BIG_TEXT_SHOT] if big_text else [])
 CHECKS_JS = open(os.path.join(HERE, "page-checks.js"), encoding="utf-8").read()
 LOOK_JS = """e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.textDecorationLine, s.boxShadow, s.borderColor, s.opacity, s.outlineStyle, s.outlineWidth].join('|'); }"""
 STATE_ROLES = [("button", "button,[role=button]"), ("link", "a[href]:not([role=button])"), ("input", "input:not([type=hidden]),select,textarea")]
@@ -104,7 +105,7 @@ def capture(url, out, name, storage_state=None):
     events, saved = [], 0
     with sync_playwright() as p:
         b = launch(p)
-        for width, scheme in shots(os.environ.get("SHINGAN_DEEP") == "1"):
+        for width, scheme in shots(os.environ.get("SHINGAN_DEEP") == "1", os.environ.get("SHINGAN_BIG_TEXT") == "1"):
             ctx = b.new_context(viewport={"width": width, "height": 900}, color_scheme="dark" if scheme == "dark" else "light", storage_state=storage_state)
             page = ctx.new_page(); bad = []
             page.on("request", lambda r, bad=bad: bad.append(r.url) if r.is_navigation_request() and not host_ok(r.url, allowed=allowed) else None)
