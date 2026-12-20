@@ -26,7 +26,7 @@ class TwelveChecks(unittest.TestCase):
 
     def test_skipped_with_reason_counts(self):
         log = without(LOG, ("T-01", "s2"), "search-back") + "10:01:00 T-01 s2 skipped search-back: no search box on this stage\n"
-        self.assertEqual(lint(**{"evidence/main/actions.log": log}), "")
+        self.assertEqual(lint(**{"evidence/main/actions.log": log, "report.md": REPORT.replace("Checks skipped: 0 of 24", "Checks skipped: 1 of 24")}), "")
 
     def test_skipped_without_reason_does_not_count(self):
         log = without(LOG, ("T-01", "s2"), "search-back") + "10:01:00 T-01 s2 skipped search-back:\n"
@@ -38,7 +38,7 @@ class TwelveChecks(unittest.TestCase):
 
     def test_stopped_stage_needs_no_drill(self):
         wf = WF.replace("| 2 Save | Driven | evidence/main/actions.log | saved |", "| 2 Save | Stopped by rule: stop-before | none | not pressed |")
-        rep = REPORT.replace("Stopped before the final button: 0", "Stopped before the final button: 1")
+        rep = REPORT.replace("Stopped before the final button: 0", "Stopped before the final button: 1").replace("Checks skipped: 0 of 24", "Checks skipped: 0 of 12")
         run = json.dumps({"run_id": "x", "tag": "SHINGAN-TEST-x", "scope": "all", "host": "local", "attended": True, "answers": {}, "timings": [], "ended": "finished"})
         self.assertEqual(lint(**{"workflows.md": wf, "report.md": rep, "run.json": run, "evidence/main/actions.log": without(LOG, ("T-01", "s2"), "")}), "")
 

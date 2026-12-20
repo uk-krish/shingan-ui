@@ -1,6 +1,6 @@
 ---
 name: shingan-ui
-version: 2.8.1
+version: 2.8.2
 description: Use when asked to find UI gaps, UX gaps or workflow gaps in a web, Android or iOS frontend, from its source code, a running local or staging copy, or both. Also use for requests to audit, QA, review or find what is missing or broken in an app's screens, flows, states, forms or accessibility, even when the user does not name a gap type.
 ---
 

@@ -22,7 +22,7 @@ class DepthWords(unittest.TestCase):
     def test_old_words_rejected(self):
         for old in ("fast pass", "deep pass"): self.assertIn("Run line must end with Basic, Deep or Deep Drill", lint(**{"report.md": with_run(old)}))
     def test_basic_with_four_checks_and_the_list_of_skipped(self):
-        rep = with_run("Basic").replace("Stopped before", "Basic did not run: %s\nStopped before" % NOT_BASIC)
+        rep = with_run("Basic").replace("Stopped before", "Basic did not run: %s\nStopped before" % NOT_BASIC).replace("Checks skipped: 0 of 24", "Checks skipped: 0 of 8")
         self.assertEqual(lint(**{"report.md": rep, "evidence/main/actions.log": only(LOG, BASIC4)}), "")
     def test_basic_must_list_what_it_skipped(self):
         out = lint(**{"report.md": with_run("Basic"), "evidence/main/actions.log": only(LOG, BASIC4)})

@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.8.1-2563eb)
+![version](https://img.shields.io/badge/version-2.8.2-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -316,7 +316,7 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 
 ## Rounds and how good it is
 
-One run can miss bugs, and two runs can find different ones. So the skill counts **rounds**. After each run, `python3 scripts/rounds.py update shingan-ui` prints the round number, how many findings are new, and a hint. **Stop when two rounds in a row find nothing new.**
+A round with a `Charter:` line is a focused replay. It cannot find new bugs, so it does not count toward the stop rule. One run can miss bugs, and two runs can find different ones. So the skill counts **rounds**. After each run, `python3 scripts/rounds.py update shingan-ui` prints the round number, how many findings are new, and a hint. **Stop when two rounds in a row find nothing new.**
 
 `benchmark/` measures the skill on a small test app with planted bugs (`planted.json`) and correct parts that only look odd. The scripted checks found **12 of 12** planted bugs with **0 false alarms** in 3 runs, in about 5 seconds for 3 pages at 3 sizes (`benchmark/results.md`). That app is small and easy. A stand-in drive that I ran (a script acting as the agent) found **4 of 4** agent-only bugs and reported none of the correct parts as bugs (`benchmark/drive-results.md`). A real Codex or Claude run on it has **not been measured yet**. Score a real run with:
 
@@ -344,7 +344,8 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
-| **2.8.1** | Drive fix-up, after a full stand-in drive on the test app. A console error or a failed request needs a card, or a line `Console errors: checked, fine: <reason>` (`Failed requests:` for requests). The log line `unlabeled control` no longer counts labeled inputs. `drill.md`: every press of a final button inside a check is logged as `final`, and says how to write the row for a Save that keeps no record |
+| **2.8.2** | Real-run fixes, from a six-round run on a real app. The report must say `Checks skipped: S of T`, counted from the log. A Deep run without a `Charter:` line cannot skip more than a quarter of its checks or leave out the 375, 768 and 1280 probes. A Charter round is a focused replay, and the stop rule counts full rounds only. A finding that a round did not list is carried into the next replay until a round marks it Fixed. The lint runs under `python3 -I` |
+| 2.8.1 | Drive fix-up, after a full stand-in drive on the test app. A console error or a failed request needs a card, or a line `Console errors: checked, fine: <reason>` (`Failed requests:` for requests). The log line `unlabeled control` no longer counts labeled inputs. `drill.md`: every press of a final button inside a check is logged as `final`, and says how to write the row for a Save that keeps no record |
 | 2.8.0 | Clear wording: three depth words (`Basic`, `Deep`, `Deep Drill`) replace fast and deep pass, and the lint checks the log against the word. `coverage.md` needs a `Browser can:` line. The plugin-folder rule warns and carries on. A red Delete is not a style fault. Banned words inside quotes are not flagged. Logs lose query strings and tokens. The cold-read check needs one answer per card. New result `Regressed`. The old report is kept in `history/`. The "bugs left" guess is gone |
 | 2.7.4 | Measure: `benchmark/` holds a small test app with 12 planted bugs the scripts can see, 4 only an agent can find, and 4 correct parts that look odd. `python3 benchmark/score.py` runs the scripted checks 3 times and writes `benchmark/results.md` (found N of M, false alarms, time). `--findings` scores an agent run |
 | 2.7.3 | Safe data: one atomic write for `run.json` and `created-records.md`. A ledger cell with a new line keeps its record, a bad row stops the run with an error, and ids come from the highest id. `run_state` rejects `attended` other than yes or no, timings that are not above 0, and ending a finished run again. Two runs in one second get ids `-2`, `-3`. The old run is copied to `history/<run id>/`. `prune_evidence` keeps `consistency.json` and the `*-checks-*.json` and `*-states.json` files, and never follows or deletes links |

@@ -54,6 +54,7 @@ def init(folder, host, scope, attended, site=None, now=None):
             if os.path.exists(os.path.join(folder, f)): shutil.copyfile(os.path.join(folder, f), os.path.join(h, f))
     if os.path.exists(os.path.join(folder, "findings.csv")):  # a new run replays every finding the last one made
         shutil.copyfile(os.path.join(folder, "findings.csv"), os.path.join(folder, "previous-findings.csv"))
+        import rounds; rounds.carry_over(folder)  # and every earlier finding that is still open
     _save(folder, {"run_id": rid, "tag": "SHINGAN-TEST-" + rid, "scope": scope, "host": host, "site": site, "attended": bool(attended),
                    "answers": {}, "timings": [], "ended": "in progress"})
     return rid
