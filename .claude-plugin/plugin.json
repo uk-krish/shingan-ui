@@ -1,6 +1,6 @@
 {
   "name": "shingan-ui",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "description": "Finds UI, UX and workflow gaps in a frontend app and writes one ranked, verifiable report.",
   "author": { "name": "uk-krish", "url": "https://github.com/uk-krish" },
   "skills": "./skills/"

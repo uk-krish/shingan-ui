@@ -30,12 +30,12 @@ Start state: Front desk account, Patients page.
 """ % TITLE
 
 DEFAULTS = {
-    "report.md": "# Gap report: Demo\nRun: 2026-12-19 · http://localhost:3000 · live app only · deep pass\nSkill: shingan-ui " + lint_report.VERSION + "\n\n## Summary\n1 findings: 0 Blocker, 1 Major, 0 Minor\nDriven to the end: 1 of 1 tasks\n\n" + CARD,
+    "report.md": "# Gap report: Demo\nRun: 2026-12-19 · http://localhost:3000 · live app only · deep pass\nSkill: shingan-ui " + lint_report.VERSION + "\n\n## Summary\n1 findings: 0 Blocker, 1 Major, 0 Minor\nDriven to the end: 1 of 1 tasks\nStopped before the final button: 0\n\n" + CARD,
     "run.json": '{"run_id": "20261219-1805", "tag": "SHINGAN-TEST-20261219-1805", "scope": "all", "host": "local", "attended": true, "answers": {}, "timings": [], "ended": "finished"}',
     "coverage.md": "# Coverage\n\n| Module | Screen | Status | Note |\n|---|---|---|---|\n| Patients | New patient | Reviewed | probe at 375 and 1280, states default and error, controls inspected, source: not given, tasks driven |\n\nConsistency: Not verified: demo fixture has no style data\n",
     "findings.csv": "id,type,module,severity,confidence,title,where,source_file,evidence,found_by\nG-001,workflow,Patients,Major,Confirmed,%s,/patients/new,,evidence/main/actions.log,workflow pass\n" % TITLE,
     "workflows.md": "# Tasks\n\n## T-01 Register a patient (role: Front desk, entry: /patients/new)\n| Stage | Status | Evidence | Note |\n|---|---|---|---|\n| 1 Fill the form | Driven | evidence/main/actions.log | name, phone |\n| 2 Save | Driven | evidence/main/actions.log | saved |\n",
-    "evidence/main/actions.log": "10:00:00 open http://localhost:3000/patients/new at 1280px light\n10:00:05 T-01 s1 back-next -> fields empty after Back\n10:00:09 T-01 s2 result -> saved message shown\n",
+    "evidence/main/actions.log": "10:00:00 open http://localhost:3000/patients/new at 1280px light\n10:00:01 probe /patients/new 375px: 0 small targets, 0 unlabeled controls, ok\n10:00:02 probe /patients/new 1280px: 0 small targets, 0 unlabeled controls, ok\n10:00:10 T-01 s1 measure -> ok\n10:00:11 T-01 s1 back-next -> ok\n10:00:12 T-01 s1 refresh -> ok\n10:00:13 T-01 s1 cancel-button -> ok\n10:00:14 T-01 s1 invalid -> ok\n10:00:15 T-01 s1 empty-long -> ok\n10:00:16 T-01 s1 double-click -> ok\n10:00:17 T-01 s1 loading -> ok\n10:00:18 T-01 s1 keyboard -> ok\n10:00:19 T-01 s1 result -> ok\n10:00:10 T-01 s1 search-back -> ok\n10:00:11 T-01 s1 resize -> ok\n10:00:20 T-01 s2 measure -> ok\n10:00:21 T-01 s2 back-next -> ok\n10:00:22 T-01 s2 refresh -> ok\n10:00:23 T-01 s2 cancel-button -> ok\n10:00:24 T-01 s2 invalid -> ok\n10:00:25 T-01 s2 empty-long -> ok\n10:00:26 T-01 s2 double-click -> ok\n10:00:27 T-01 s2 loading -> ok\n10:00:28 T-01 s2 keyboard -> ok\n10:00:29 T-01 s2 result -> ok\n10:00:20 T-01 s2 search-back -> ok\n10:00:21 T-01 s2 resize -> ok\n",
 }
 
 def make_report(root, **overrides):

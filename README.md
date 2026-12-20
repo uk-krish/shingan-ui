@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.7.1-2563eb)
+![version](https://img.shields.io/badge/version-2.7.2-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -295,7 +295,8 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 
 | Version | What changed |
 |---|---|
-| **2.7.1** | Safety: on staging a final button needs `allow_records` yes, `notify` no and `shared` no (no answer means no). A stop reason must fit the answers. A record is written as `pending` before the final press and `created` after; a `pending` row on a finished run fails the lint. A record name must contain the run tag. The probe logs every request to a host that is not allowed (`otherhost`), and the lint asks for a note for each. A run resumes when the site has the same origin (scheme, host, port) |
+| **2.7.2** | Honest checks: a `Driven` stage needs a log line for each of the 12 drill checks, or `skipped <check>: <reason>`. A `Reviewed` screen needs `probe` lines at 375 and 1280 in `actions.log`, and its note may not deny a check. The report adds `Stopped before the final button: K`. `needs: T-NN` is its own field: a missing task, a task listed later and a loop are rejected. A `wrong-result` card cites its rule (`rule T-03 #2`); a broken guessed rule is never Confirmed |
+| 2.7.1 | Safety: on staging a final button needs `allow_records` yes, `notify` no and `shared` no (no answer means no). A stop reason must fit the answers. A record is written as `pending` before the final press and `created` after; a `pending` row on a finished run fails the lint. A record name must contain the run tag. The probe logs every request to a host that is not allowed (`otherhost`), and the lint asks for a note for each. A run resumes when the site has the same origin (scheme, host, port) |
 | 2.7.0 | Rounds: `scripts/rounds.py update` keeps `findings-ledger.csv` across runs and prints the round, a rough count of bugs left, a stop rule and a next-round hint. A run can focus on one task (`Charter:` line). Still-open earlier findings keep their ID and get a card. Every non-empty consistency result needs a card or a `Consistency <result>:` line; hover, focus and dead-link checks that did not run must say so. The style comparison checks the type scale. Runs resume only for the same host, scope and site; the staging site given at intake is allowed without an env variable (`SHINGAN_STAGING=1` trusts no host) |
 | 2.6.3 | The lint now rejects a web report with no style comparison (or no honest `Consistency: Not verified` line), and one that does not give every earlier finding a result. A new run keeps the last `findings.csv` as `previous-findings.csv`. The drill set has 12 checks, including every way out of a dialog, search then Back, and resize |
 | 2.6.2 | Test data is ordered by what each task needs (`needs: T-NN`); the style comparison skips captures taken at the wrong real width |

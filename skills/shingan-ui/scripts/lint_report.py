@@ -36,6 +36,19 @@ def coverage_problems(text):
         elif st == "Sampled" and not re.search(r"\d+ of \d+", note): out.append("coverage.md: %s is Sampled; the note must say how many were opened (N of M)" % cells[1])
     return out
 
+NEGATED = re.compile(r"\b(?:no|not|never|without)\s+(?:\w+\s+){0,2}(probe|state|control|task)")
+
+def coverage_log_problems(text, log):
+    """A Reviewed row is backed by the log: probe lines at 375 and 1280, and a note that does not deny the check."""
+    out = []
+    for line in text.splitlines():
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if not line.startswith("|") or len(cells) != 4 or cells[2] != "Reviewed": continue
+        for m in NEGATED.finditer(cells[3].lower()): out.append("coverage.md: %s is Reviewed but the note says it did not do '%s'" % (cells[1], m.group(1)))
+        for w in (375, 1280):
+            if not re.search(r"\bprobe \S+ %dpx\b" % w, log): out.append("coverage.md: %s is Reviewed but actions.log has no 'probe' line at %dpx (run scripts/probe_page.py)" % (cells[1], w))
+    return out
+
 def cards(text):
     ms = list(HEAD.finditer(text))
     for i, m in enumerate(ms):
@@ -84,7 +97,7 @@ def reader_problems(where, gid, title, body, conf):
         elif conf.lower() not in STATUS_FOR[key]: out.append("%s %s: Status '%s' does not fit confidence %s" % (where, gid, key, conf))
     return out
 
-TASK_HEAD = re.compile(r"^## (T-\d+) (.+?) \(role: (.+?), entry: (.+?)\)\s*$")
+TASK_HEAD = re.compile(r"^## (T-\d+) (.+?) \(role: (.+?), entry: ([^,)]+?)(?:, needs: (T-\d+(?:, *T-\d+)*))?\)\s*$")
 STAGE_OK = {"Driven", "Stopped by rule", "Not applicable"}
 
 def workflow_problems(text, extra=()):
@@ -106,7 +119,35 @@ def workflow_problems(text, extra=()):
             elif st not in STAGE_OK and st not in extra and not (extra and st.startswith("Stopped by rule")): out.append("workflows.md %s: bad stage status '%s' (Driven, Stopped by rule, Blocked: <reason>, Not applicable)" % (tid, st))
             elif st == "Driven" and ev.lower() in ("", "none"): out.append("workflows.md %s: stage '%s' is Driven but cites no evidence" % (tid, cells[0]))
         if not n: out.append("workflows.md %s: task has no stages" % tid)
+    return out + needs_problems(tasks)
+
+def needs_problems(blocks):
+    """`needs: T-NN` must name a task in the file, listed earlier, and the needs must not loop."""
+    heads = [m for m in (TASK_HEAD.match(b.splitlines()[0]) for b in blocks) if m]
+    order = [m.group(1) for m in heads]
+    needs = {m.group(1): re.findall(r"T-\d+", m.group(5) or "") for m in heads}
+    out = []
+    for tid, ns in needs.items():
+        for n in ns:
+            if n not in needs: out.append("workflows.md: %s needs %s, which is not in workflows.md" % (tid, n))
+            elif order.index(n) > order.index(tid): out.append("workflows.md: %s needs %s, which comes later; list and drive it first" % (tid, n))
+    def loops(t, seen):
+        return t in seen or any(loops(n, seen | {t}) for n in needs.get(t, []) if n in needs)
+    if any(loops(t, frozenset()) for t in needs): out.append("workflows.md: the needs: lines form a loop")
     return out
+
+CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refresh"],
+          "cancel": ["cancel-button", "escape", "click-outside", "close-x", "browser-back"], "invalid": ["invalid"], "empty-long": ["empty-long"],
+          "double-click": ["double-click"], "loading": ["loading"], "keyboard": ["keyboard"], "result": ["result"], "search-back": ["search-back"], "resize": ["resize"]}
+
+def missing_checks(log, tid, num):
+    """Drill checks with no log line for this stage. `<task> s<N> skipped <check>: <reason>` counts as an answer."""
+    miss = []
+    for name, aliases in CHECKS.items():
+        ran = any(re.search(r"(?<![\w-])%s s%s %s\b" % (re.escape(tid), num, re.escape(a)), log) for a in aliases)
+        skipped = any(re.search(r"(?<![\w-])%s s%s skipped %s: \S" % (re.escape(tid), num, re.escape(a)), log) for a in aliases + [name])
+        if not ran and not skipped: miss.append(name)
+    return miss
 
 STOP_REASONS = ["database not confirmed disposable", "staging data not allowed", "would notify a real person", "stop-before", "not a record this run created"]
 WEB_EXTRA = {"Not started", "Not applicable (stopped earlier)"}
@@ -181,6 +222,8 @@ def gate_problems(folder, wf_text, run):
                 elif i < len(stages) - 1: stop_at = i
             elif st == "Driven" and not re.search(r"(?<![\w-])%s s%s\b" % (re.escape(tid), num.group(1)), log):
                 out.append(where + " is Driven with no log line")
+            elif st == "Driven" and missing_checks(log, tid, num.group(1)):
+                out.append(where.replace("workflows.md %s: stage" % tid, "workflows.md %s: stage" % tid) + " is Driven but the log has no line for: %s (write the check, or '%s s%s skipped <check>: <reason>')" % (", ".join(missing_checks(log, tid, num.group(1))), tid, num.group(1)))
             elif st == NOT_REACHED and run is not None and run.get("ended") not in ("interrupted", "narrowed", "in progress"):
                 out.append(where + " is '%s' but run.json says the run finished" % NOT_REACHED)
     n, m = completion(wf_text)
@@ -189,6 +232,9 @@ def gate_problems(folder, wf_text, run):
         with open(rp, encoding="utf-8") as f: rep = f.read()
         if "Driven to the end: %d of %d tasks" % (n, m) not in rep:
             out.append("report.md: completion line must read 'Driven to the end: %d of %d tasks'" % (n, m))
+        k = sum(1 for _, sts in _tasks(wf_text) if any(st.startswith("Stopped by rule") for _, st in sts))
+        if not re.search(r"^Stopped before the final button: %d\b" % k, rep, re.M):
+            out.append("report.md: completion line must be followed by 'Stopped before the final button: %d'" % k)
     return out
 
 def consistency_problems(folder):
@@ -265,6 +311,17 @@ FINAL_LINE = re.compile(r"(?<![\w-])(T-\d+) (s\d+) final\b")
 DELETE_LINE = re.compile(r"(?<![\w-])T-\d+ s\d+ delete (D-\d+)\b")
 GUESSED = "rule drafted by the skill"
 
+def _rule_origins(text):
+    """{(task, number): 'yours'|'guessed'} for the rules in rules.md, numbered from 1 inside each task."""
+    out, tid, n = {}, None, 0
+    for line in text.splitlines():
+        m = re.match(r"## (T-\d+)\b", line)
+        if m: tid, n = m.group(1), 0
+        elif tid and line.startswith("- "):
+            n += 1; o = re.search(r"\((yours|guessed)\)\s*$", line)
+            if o: out[(tid, n)] = o.group(1)
+    return out
+
 def data_problems(folder, run, report_texts):
     """Web live runs: data added is listed, final buttons follow the check-screen answers, rules and checked rows are honest."""
     import ledger
@@ -281,8 +338,16 @@ def data_problems(folder, run, report_texts):
             if answers.get(k) != v: out.append("final button pressed without the check-screen answer (%s: %s)" % (k, v))
     if run is not None and run.get("ended") == "finished":
         out += ["created-records.md: %s is still pending; the final press was not confirmed, so check the app and mark it created" % r["ID"] for r in rs if r.get("State") == "pending"]
+    rules = _rule_origins(_read(os.path.join(folder, "rules.md")) or "")
     for rel, t in report_texts:
         for gid, body, conf in cards(t):
+            fb = field(body, "Found by") or ""
+            if "wrong-result" in fb.lower():
+                m = re.search(r"\brule (T-\d+) #(\d+)", fb)
+                if not m: out.append("%s %s: a wrong-result card must cite its rule in Found by, for example 'workflow pass, wrong-result, rule T-03 #2'" % (rel, gid))
+                elif (m.group(1), int(m.group(2))) not in rules: out.append("%s %s: rule %s #%s is not in rules.md" % (rel, gid, m.group(1), m.group(2)))
+                elif rules[(m.group(1), int(m.group(2)))] == "guessed" and conf.lower() == "confirmed":
+                    out.append("%s %s: rule %s #%s is (guessed); a broken guessed rule cannot be Confirmed" % (rel, gid, m.group(1), m.group(2)))
             if conf.lower() == "confirmed" and GUESSED in body: out.append("%s %s: a broken rule drafted by the skill cannot be Confirmed" % (rel, gid))
     rp = os.path.join(folder, "rules.md")
     if os.path.exists(rp):
@@ -368,6 +433,7 @@ def lint(folder):
         problems += replay_problems(folder, run, rtext, {c[0] for c in card_list}, csv_ids)
         problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         problems += round_problems(folder, rtext)
+        problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")
     if not os.path.exists(csvp):
