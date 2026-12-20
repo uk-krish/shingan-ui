@@ -91,9 +91,12 @@ class NothingVanishes(unittest.TestCase):
         run_state.init(self.d, "local", "all", True, None, datetime(2026, 12, 20, 11, 0, 0))
         self.assertEqual(self.prev(), ["G-001", "G-002", "G-003"])
 
-    def test_a_fixed_finding_is_not_carried_on(self):
+    def test_a_fixed_finding_is_replayed_once_more_then_dropped(self):
         self.go(["G-001", "G-002"]); self.go(["G-002"], fixed=["G-001"])
         run_state.init(self.d, "local", "all", True, None, datetime(2026, 12, 20, 11, 0, 0))
+        self.assertEqual(self.prev(), ["G-001", "G-002"])  # fixed last round: checked once more, so a Regressed result is possible
+        self.go(["G-002"], fixed=["G-001"])                # confirmed Fixed again
+        run_state.init(self.d, "local", "all", True, None, datetime(2026, 12, 20, 12, 0, 0))
         self.assertEqual(self.prev(), ["G-002"])
 
     def test_no_ledger_means_no_change(self):
