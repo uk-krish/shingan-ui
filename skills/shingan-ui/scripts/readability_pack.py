@@ -39,19 +39,29 @@ def pack(folder, size=12):
     items = [render(g, t, b) for g, (t, b) in sorted(all_cards(folder).items()) if not b.strip().startswith("Full card:")]
     return [PROMPT + "\n" + "\n\n".join(items[i:i + size]) for i in range(0, len(items), size)]
 
+def answer_problems(answers, ids):
+    """The cold reader must answer every card once: no answer, or two answers, means the check did not run."""
+    n = {}
+    for line in answers.splitlines():
+        m = re.match(r"^\s*(?:#+\s*)?\**(G-\d+)\**\b", line)
+        if m: n[m.group(1)] = n.get(m.group(1), 0) + 1
+    return ["%s: no answer" % g for g in ids if g not in n] + ["%s: %d answers" % (g, c) for g, c in sorted(n.items()) if c > 1]
+
 def flagged(answers):
     out, cur = {}, None
     for line in answers.splitlines():
         m = re.match(r"^\s*(?:#+\s*)?\**(G-\d+)\**\b", line)
-        if m: cur = m.group(1); continue
+        if m: cur = m.group(1)
         if cur and re.search(r"CAN'?T TELL", line, re.I): out.setdefault(cur, []).append(line.strip())
     return out
 
 if __name__ == "__main__":
     if "--check" in sys.argv:
-        f = flagged(sys.stdin.read())
+        text = sys.stdin.read(); f = flagged(text)
+        miss = answer_problems(text, sorted(g for g, (_, b) in all_cards(sys.argv[1]).items() if not b.strip().startswith("Full card:"))) if len(sys.argv) > 2 else []
         for g, ls in f.items(): print(g, "|", " ".join(ls))
-        print("unclear cards: %d" % len(f)); sys.exit(1 if f else 0)
+        for m in miss: print(m)
+        print("unclear cards: %d, cards without exactly one answer: %d" % (len(f), len(miss))); sys.exit(1 if f or miss else 0)
     size = int(sys.argv[sys.argv.index("--size") + 1]) if "--size" in sys.argv else 12
     bs = pack(sys.argv[1], size)
     for i, b in enumerate(bs, 1): print("=== BATCH %d of %d ===\n%s\n" % (i, len(bs), b))

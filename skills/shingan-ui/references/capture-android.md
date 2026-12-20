@@ -8,7 +8,7 @@ Ask once, in one message:
 2. Device or emulator reachable by `adb` (optional). If several are attached, the serial.
 3. Screens to open: deep links (`scheme://path`) or activity names (`package/.Activity`). Screens that need taps to reach are not opened in this version and are Not verified live.
 4. The sentence "the installed build uses a staging or test backend", in the user's words. An Android app has no URL to check, so this sentence is the production guard. No sentence means source-only: run no device command that touches the app. A build the user calls production or live is refused the same way.
-5. Scope and depth: fast pass (default) or deep pass.
+5. Scope and depth: `Basic`, `Deep` (default) or `Deep Drill`.
 
 Never ask for a password. A screen behind a login that the build does not already hold open is Not verified.
 

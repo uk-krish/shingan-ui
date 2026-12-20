@@ -79,6 +79,10 @@ def summarize(path, width, controls, headings):
 def _dump(obj, out, fname):
     with open(os.path.join(out, fname), "w", encoding="utf-8") as f: json.dump(obj, f, indent=1, ensure_ascii=False)
 
+def clean(text):
+    """Logs keep no query string and no long token-like text; both can hold a session or a person's data."""
+    return re.sub(r"(?=[A-Za-z0-9_\-+=]*\d)[A-Za-z0-9_\-+=]{32,}", "<token>", re.sub(r"\?[^\s\"']*", "?", text))
+
 def log_action(out, text):
     with open(os.path.join(out, "actions.log"), "a") as f:
         f.write("%s %s\n" % (time.strftime("%H:%M:%S"), text))
@@ -137,7 +141,7 @@ def capture(url, out, name, storage_state=None):
         b.close()
     if not saved:
         log_action(out, "NOT VERIFIED %s: no view could be saved" % url); return False
-    open(os.path.join(out, "%s-console-network.log" % name), "w").write("\n".join(events) + "\n")
+    open(os.path.join(out, "%s-console-network.log" % name), "w").write(clean("\n".join(events)) + "\n")
     return True
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ def init(folder, host, scope, attended, site=None, now=None):
         n += 1; rid = "%s-%d" % (base, n)
     if old:  # keep the finished run's own files; the next run must not overwrite them
         h = os.path.join(folder, "history", old); os.makedirs(h, exist_ok=True)
-        for f in ("run.json", "findings.csv", "created-records.md"):
+        for f in ("run.json", "findings.csv", "created-records.md", "report.md"):
             if os.path.exists(os.path.join(folder, f)): shutil.copyfile(os.path.join(folder, f), os.path.join(h, f))
     if os.path.exists(os.path.join(folder, "findings.csv")):  # a new run replays every finding the last one made
         shutil.copyfile(os.path.join(folder, "findings.csv"), os.path.join(folder, "previous-findings.csv"))

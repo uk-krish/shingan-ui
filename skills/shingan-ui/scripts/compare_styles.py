@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 PROPS = {"fontFamily", "fontSize", "fontWeight", "lineHeight", "color", "radius"}
 SIZED = {"button": {"height", "padding"}, "input": {"height"}, "icon": {"width", "height"}}
 MIN_SCREENS, MAJORITY, ODD = 3, 0.6, 0.25
+DESTRUCTIVE = re.compile(r"\b(delete|remove|destroy|discard|deactivate|revoke)\b", re.I)  # a danger button is styled apart on purpose
 SYNONYMS = [("delete", "remove"), ("edit", "modify"), ("close", "dismiss"), ("add", "create"), ("search", "find"), ("cancel", "discard")]
 
 def _load(path):
@@ -36,7 +37,7 @@ def _sid(path, suffix):
 def style_mismatches(screens):
     per = defaultdict(dict)  # (role, prop) -> {screen: most common value on that screen}
     for sid, views in screens.items():
-        rows = (views.get(1280) or {}).get("styles", [])
+        rows = [r for r in (views.get(1280) or {}).get("styles", []) if not (r["role"] == "button" and DESTRUCTIVE.search(r.get("text", "")))]
         for role in {s["role"] for s in rows}:
             for prop in PROPS | SIZED.get(role, set()):
                 vals = [str(s[prop]) for s in rows if s["role"] == role and prop in s]

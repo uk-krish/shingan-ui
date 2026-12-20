@@ -17,16 +17,17 @@ class Rounds(unittest.TestCase):
 
     def test_first_round(self):
         r = self.run_round(["G-001", "G-002"], 1)
-        self.assertEqual((r["round"], r["new"], r["left"], r["stop"]), (1, 2, None, False))
+        self.assertEqual((r["round"], r["new"], r["stop"]), (1, 2, False))
 
     def test_same_run_twice_adds_one_round(self):
         run_state.init(self.d, "local", "all", True); findings(self.d, ["G-001"])
         rounds.update(self.d); self.assertEqual(rounds.update(self.d)["round"], 1)
 
-    def test_bugs_left_is_a_floor_from_overlap(self):
+    def test_no_bugs_left_guess(self):
         self.run_round(["G-001", "G-002", "G-003", "G-004"], 1)
         r = self.run_round(["G-001", "G-002", "G-005", "G-006"], 2)  # 4 and 4, 2 shared: N=8, known 6
-        self.assertEqual((r["round"], r["new"], r["total"], r["left"]), (2, 2, 6, 2))
+        self.assertEqual((r["round"], r["new"], r["total"]), (2, 2, 6))
+        self.assertNotIn("left", r); self.assertFalse(any("Bugs left" in l for l in rounds.lines(r)))
 
     def test_stop_after_two_rounds_with_nothing_new(self):
         self.run_round(["G-001", "G-002"], 1)

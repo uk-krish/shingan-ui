@@ -20,9 +20,11 @@ shingan-ui/
 ## report.md top
 ```
 # Gap report: <app>
-Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <fast pass | deep pass>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.7.4>
+Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <Basic | Deep | Deep Drill>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.8.0>
 Previous run: <date or none>
+Basic did not run: <the 8 checks a Basic run leaves out; write this line only for Basic>
+Deep Drill views: Not verified: <reason; write this line only when a Deep Drill could not show 1920px, dark and 200% zoom>
 Charter: <the one task the user named; leave this line out for a full run>
 Round <N>: <what this round found, for example "5 findings, 1 new"> (once findings-ledger.csv exists)
 Next round: <the hint rounds.py printed>
@@ -44,7 +46,7 @@ Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
 <n> test records are still in the app, tagged SHINGAN-TEST-<run id>. Each row of created-records.md says where it shows and how to remove it. The skill does not remove them.
 ```
 
-When `previous-findings.csv` exists (`run_state.py init` copies the last `findings.csv` there), add the section `## Earlier findings` with one row for every finding in it: `| Earlier ID | Title | Result |`. Result is `Still open`, `Fixed`, or `Not replayed: <reason>`. Still open and Fixed need an `actions.log` line `HH:MM:SS replay G-NNN -> <what you saw>`. `Not replayed` is allowed only when the run did not finish.
+When `previous-findings.csv` exists (`run_state.py init` copies the last `findings.csv` there), add the section `## Earlier findings` with one row for every finding in it: `| Earlier ID | Title | Result |`. Result is `Still open`, `Fixed`, `Regressed` (it was Fixed in an earlier round and is open again; it keeps its ID and needs a card and a row like Still open), or `Not replayed: <reason>`. Still open and Fixed need an `actions.log` line `HH:MM:SS replay G-NNN -> <what you saw>`. `Not replayed` is allowed only when the run did not finish.
 
 Coverage: `coverage.md` also has one line `Consistency: <what was compared, or Not verified: <reason>>`. The lint needs `evidence/consistency.json` when any `*-checks-*.json` exists, and the `Not verified` form when none does.
 The completion line is required in a web live run, and its numbers must match `workflows.md` (the lint checks them).
@@ -105,7 +107,7 @@ Starts with exactly one of these, then optional notes:
 
 ## Two gates before publishing
 1. **Lint (mandatory).** Run `python3 scripts/lint_report.py shingan-ui/` and fix every problem. No card is published while it fails. The lint checks structure and mechanical readability (title present and 4 to 20 words and equal in `findings.csv`, no code or file names or source tracing in the reader-facing fields, sentences of 35 words or fewer, Impact and Done when present, Status fitting the confidence). It cannot tell whether a card makes sense.
-2. **Cold read (all findings, any severity).** Run `python3 scripts/readability_pack.py shingan-ui/`. It prints every card without its technical tail, in batches of 12, with the reader's instructions. Give each batch to a fresh reader that has not seen the app or its source (a subagent when you have one; otherwise read the batch yourself as that reader and say "self-read" in the chat summary). The reader answers four lines per card (Feature, Wrong, Check, Change) or writes `CAN'T TELL: <what is missing>`. Save the answers and run `python3 scripts/readability_pack.py --check < answers.txt`. Rewrite each flagged card once, adding the missing context (a clause explaining the feature, an example, the exact wording), run the lint again, and publish. A card still flagged after one rewrite is published and counted in the chat summary ("N cards still hard to read"). Severity does not matter here: a Minor finding must be as clear as a Blocker.
+2. **Cold read (all findings, any severity).** Run `python3 scripts/readability_pack.py shingan-ui/`; check the answers with `... --check shingan-ui/ < answers.txt`, which fails if a card has no answer, two answers, or a CAN'T TELL line. It prints every card without its technical tail, in batches of 12, with the reader's instructions. Give each batch to a fresh reader that has not seen the app or its source (a subagent when you have one; otherwise read the batch yourself as that reader and say "self-read" in the chat summary). The reader answers four lines per card (Feature, Wrong, Check, Change) or writes `CAN'T TELL: <what is missing>`. Save the answers and run `python3 scripts/readability_pack.py --check < answers.txt`. Rewrite each flagged card once, adding the missing context (a clause explaining the feature, an example, the exact wording), run the lint again, and publish. A card still flagged after one rewrite is published and counted in the chat summary ("N cards still hard to read"). Severity does not matter here: a Minor finding must be as clear as a Blocker.
 
 ## Android findings
 `Where` gives the screen or activity and the visible label. The resource id (a Flutter widget has none: name the widget) and the `file:line` go in `Source`. `Found by` names the catalog id (for example `UI pass, catalog A02`) and says `live check` when a device check confirmed it. Environment gives the device or emulator, Android version, theme and font scale.
@@ -127,6 +129,8 @@ Take the steps from `evidence/<module>/actions.log`, which the capture step wrot
 - **Not verified:** could not be checked. Say why.
 
 ## coverage.md
+
+One line `Browser can: <what the browser tool can do: resize, hover, keyboard, dark mode, zoom, screenshots>; cannot: <what it cannot>`. A check that needs a power on the `cannot` list is `Blocked: <power>`, never Driven. The lint needs this line for a live web run.
 Header with run line and totals. Table: `Module | Screen | Status | Note`. Status is exactly one of the six below, and the lint checks each note:
 
 | Status | A screen gets it when | Its note must |
