@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "shin
 import android_device as ad
 
 LOG = helpers.DEFAULTS["evidence/main/actions.log"]
-ALOG = LOG.replace("open http://localhost:3000/patients/new at 1280px light", "adb shell am start -n com.acme.pms/.MainActivity")
+DP = "".join("10:00:03 probe /patients/new %ddp: 0 small targets, 0 unlabeled controls\n" % w for w in (360, 411, 800))
+ALOG = LOG.replace("open http://localhost:3000/patients/new at 1280px light", "adb shell am start -n com.acme.pms/.MainActivity") + DP
 RUN = json.loads(helpers.DEFAULTS["run.json"])
 
 def run_json(**kw):

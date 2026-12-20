@@ -209,7 +209,7 @@ def load_run(folder):
     except (OSError, ValueError): return None
     return run if isinstance(run, dict) else None
 
-def gate_problems(folder, wf_text, run, sizes=True):
+def gate_problems(folder, wf_text, run, plat="web"):
     """Web live runs: every task driven to the end, or stopped where and why the rules allow."""
     out = []
     if run is None: out.append("run.json missing or unreadable")
@@ -226,8 +226,9 @@ def gate_problems(folder, wf_text, run, sizes=True):
     names = BASIC_CHECKS if depth == "Basic" else None
     if depth == "Basic" and not re.search(r"^Basic did not run: \S", rep, re.M):
         out.append("report.md: a Basic run needs the line 'Basic did not run: <checks>' naming the %d checks it left out" % (len(CHECKS) - len(BASIC_CHECKS)))
-    if depth == "Deep Drill" and not (all(x in log for x in ("at 1920px", " dark", "zoom200")) or re.search(r"^Deep Drill views: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
-        out.append("report.md: Deep Drill needs views at 1920px, dark and 200% zoom in actions.log, or the line 'Deep Drill views: Not verified: <reason>'")
+    views = ("view", " dark", "font200") if plat == "android" else ("at 1920px", " dark", "zoom200")
+    if depth == "Deep Drill" and not (all(x in log for x in views) or re.search(r"^Deep Drill views: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
+        out.append("report.md: Deep Drill needs views at %s in actions.log, or the line 'Deep Drill views: Not verified: <reason>'" % ("dark and font200 (200% text size)" if plat == "android" else "1920px, dark and 200% zoom"))
     driven = []
     for tid, stages in _tasks(wf_text):
         stop_at = None
@@ -263,9 +264,10 @@ def gate_problems(folder, wf_text, run, sizes=True):
             out.append("report.md: add the line 'Checks skipped: %d of %d' (counted from actions.log; a skipped check is one logged as 'skipped <check>: <reason>')" % (sk, slots))
         if driven and depth in ("Deep", "Deep Drill") and not charter and slots and sk / slots > 0.25:
             out.append("report.md: %s skipped %d of %d checks; a %s run runs most of them. Drive the checks, use Basic, or name one task with a Charter line" % (depth, sk, slots, depth))
-        if sizes and depth in ("Deep", "Deep Drill") and not charter and driven and not (all(re.search(r"\bprobe \S+ %dpx\b" % w, log) for w in (375, 768, 1280))
+        widths, unit = ((360, 411, 800), "dp") if plat == "android" else ((375, 768, 1280), "px")
+        if depth in ("Deep", "Deep Drill") and not charter and driven and not (all(re.search(r"\bprobe \S+ %d%s\b" % (w, unit), log) for w in widths)
                                                                               or re.search(r"^Sizes: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
-            out.append("report.md: Deep needs probe lines at 375, 768 and 1280 in actions.log, or the line 'Sizes: Not verified: <reason>' (a Charter run is exempt)")
+            out.append("report.md: Deep needs probe lines at %s in actions.log, or the line 'Sizes: Not verified: <reason>' (a Charter run is exempt)" % (", ".join(map(str, widths[:-1])) + " and %d %s" % (widths[-1], unit) if unit == "dp" else "375, 768 and 1280"))
         k = sum(1 for _, sts in _tasks(wf_text) if any(st.startswith("Stopped by rule") for _, st in sts))
         if not re.search(r"^Stopped before the final button: %d\b" % k, rep, re.M):
             out.append("report.md: completion line must be followed by 'Stopped before the final button: %d'" % k)
@@ -467,7 +469,7 @@ def lint(folder):
     if wf_text is not None: problems += workflow_problems(wf_text, WEB_EXTRA if drive else ())
     if drive:
         run = load_run(folder)
-        problems += gate_problems(folder, wf_text, run, sizes=web)  # Android sizes are checked in A4
+        problems += gate_problems(folder, wf_text, run, plat=plat)
         if not web and run is not None and (run.get("answers") or {}).get("backend_confirmed") != "yes":
             problems.append("run.json: an Android drive needs answers.backend_confirmed = yes (the user said the installed build uses a staging or test backend); run_state.py answer <folder> backend_confirmed yes")
         if web: problems += consistency_problems(folder)

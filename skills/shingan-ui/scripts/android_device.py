@@ -190,6 +190,31 @@ class Device:
         self._run(["shell", "am", "force-stop", package])
         self.start(target, package=package)
 
+    def _size(self):
+        """(width px, height px, override 'WxH' or None) from `wm size`."""
+        t = self._run(["shell", "wm", "size"])
+        phys = re.search(r"Physical size:\s*(\d+)x(\d+)", t); over = re.search(r"Override size:\s*(\d+)x(\d+)", t)
+        if not phys: raise NotVerified("wm size gave no screen size: %s" % t.strip()[:80])
+        w, h = map(int, (over or phys).groups())
+        return w, h, ("%sx%s" % over.groups()) if over else None
+
+    def with_width_dp(self, dp, fn):
+        """Run fn with the screen `dp` wide (360 small phone, 411 phone, 800 tablet); the old size comes back even when fn fails."""
+        self._need_staging()
+        w, h, over = self._size()
+        self._run(["shell", "wm", "size", "%dx%d" % (round(dp * self.density()), h)])
+        try: return fn()
+        finally: self._restore(["shell", "wm", "size", over or "reset"], "screen size (%s)" % (over or "reset"))
+
+    def probe(self, name):
+        """Screenshot and UI tree at the current width, then touch-target and label counts, logged as `probe <name> <W>dp: ...`."""
+        w, _, _ = self._size()
+        dp = round(w / self.density())
+        self.screenshot("%s-%ddp" % (name, dp)); xml = open(self.ui_dump("%s-%ddp" % (name, dp)), encoding="utf-8").read()
+        small, nolabel = ck.touch_target(xml, self.density()), ck.no_label(xml)
+        self.log("probe %s %ddp: %d small targets, %d unlabeled controls" % (name, dp, len(small), len(nolabel)))
+        return small, nolabel
+
     def with_rotation(self, fn):
         """Landscape for fn, then back to the original auto-rotate and rotation, even when fn fails."""
         self._need_staging()

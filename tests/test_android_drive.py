@@ -12,10 +12,12 @@ FAKE = textwrap.dedent('''\
     open(os.environ["FAKE_LOG"], "a").write(" ".join(a) + "\\n")
     j = " ".join(a)
     if a[0] == "devices": print("List of devices attached\\nEMU1\\tdevice")
+    elif j == "shell wm size": print("Physical size: 1080x2400" + (os.environ.get("FAKE_OVERRIDE") or ""))
+    elif j == "shell wm density": print("Physical density: 420")
     elif "uiautomator" in j: print(open(os.environ["FAKE_DUMP"]).read())
     elif "user_rotation" in j and "get" in j: print("0")
     elif "accelerometer_rotation" in j and "get" in j: print("1")
-    elif "screencap" in j: sys.stdout.buffer.write(b"x")
+    elif "screencap" in j: sys.stdout.buffer.write(open(os.environ["FAKE_PNG"], "rb").read())
 ''')
 DUMP = ('<hierarchy><node text="Save" content-desc="" clickable="true" password="false" focused="false" bounds="[100,200][300,280]"/>'
         '<node text="" content-desc="Open menu" clickable="true" password="false" focused="false" bounds="[0,0][100,100]"/>'
@@ -27,6 +29,8 @@ class Base(unittest.TestCase):
         self.adb = os.path.join(self.t, "adb"); open(self.adb, "w").write(FAKE); os.chmod(self.adb, 0o755)
         os.environ["FAKE_LOG"] = os.path.join(self.t, "calls"); os.environ["FAKE_DUMP"] = os.path.join(self.t, "dump.xml")
         open(os.environ["FAKE_DUMP"], "w").write(DUMP % "false")
+        from PIL import Image
+        im = Image.new("RGB", (4, 4), "white"); im.putpixel((0, 0), (0, 0, 0)); os.environ["FAKE_PNG"] = os.path.join(self.t, "s.png"); im.save(os.environ["FAKE_PNG"])
         self.d = ad.Device(adb=self.adb, serial="EMU1", out=os.path.join(self.t, "ev"), staging_confirmed=True)
         from unittest import mock
         pt = mock.patch.object(ad.time, "sleep", lambda s: None); pt.start(); self.addCleanup(pt.stop)
