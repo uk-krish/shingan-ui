@@ -11,7 +11,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 HOSTS, ENDS = ("local", "staging"), ("finished", "interrupted", "narrowed")
-ANSWERS = ("disposable", "shared", "notify", "allow_records", "backend_confirmed", "big_text")  # big_text: the user asked for a 200% zoom or text-size run. backend_confirmed: Android only, the user said the installed build uses a staging or test backend
+ANSWERS = ("disposable", "shared", "notify", "allow_records", "backend_confirmed", "big_text", "responsive_only")  # big_text: the user asked for a 200% zoom or text-size run. backend_confirmed: Android only, the user said the installed build uses a staging or test backend
 
 def origin(url):
     """scheme://host:port in lower case, default port filled in; None for no URL. A path or trailing slash never counts."""
