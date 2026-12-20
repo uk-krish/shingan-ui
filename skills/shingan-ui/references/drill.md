@@ -69,6 +69,7 @@ An answer the user did not give counts as no.
 | Staging | `allow_records` is yes, `notify` is no and `shared` is no | if `allow_records` is not yes or `shared` is not no: `Stopped by rule: staging data not allowed`. If `notify` is not no: `Stopped by rule: would notify a real person` |
 | Any | never on a record the ledger does not list | `Stopped by rule: not a record this run created` |
 The reason you write must be true under the answers in `run.json`; the lint checks it.
+A check that presses the final button (invalid input, empty input, double click on Save) is a final press too. Write the ledger row first, and log each such press as `HH:MM:SS T-03 s3 final -> <what you typed and pressed>`. If the app shows no record after the press (only a message such as Saved), mark the row `created` with `Where it shows` = that message, and `How to remove` = `none to remove: the app keeps no record`.
 The user may still ask for `stop-before`; then every final button is `Stopped by rule: stop-before`. The lint checks every `final` line against the ledger and the answers.
 
 ## Rules for right answers (web)
