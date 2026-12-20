@@ -1,0 +1,182 @@
+{
+ "app": "benchmark/app (index.html, list.html, form.html)",
+ "bugs": [
+  {
+   "id": "B01",
+   "title": "Heading jumps from h1 to h3 on the home page",
+   "how": "script",
+   "signals": [
+    "heading_jump:index"
+   ]
+  },
+  {
+   "id": "B02",
+   "title": "Reports link goes to a missing page",
+   "how": "script",
+   "signals": [
+    "deadlink:/missing-page.html"
+   ]
+  },
+  {
+   "id": "B03",
+   "title": "Clear button is 40x20 px, too small to tap",
+   "how": "script",
+   "signals": [
+    "small:Clear",
+    "style:padding"
+   ]
+  },
+  {
+   "id": "B04",
+   "title": "Quick note input has no label",
+   "how": "script",
+   "signals": [
+    "noname:index"
+   ]
+  },
+  {
+   "id": "B05",
+   "title": "Console error on the home page",
+   "how": "script",
+   "signals": [
+    "console:TypeError"
+   ]
+  },
+  {
+   "id": "B06",
+   "title": "Home page shows the word undefined",
+   "how": "script",
+   "signals": [
+    "leftover:undefined"
+   ]
+  },
+  {
+   "id": "B07",
+   "title": "Patients page scrolls sideways at 375 px",
+   "how": "script",
+   "signals": [
+    "overflow:list"
+   ]
+  },
+  {
+   "id": "B08",
+   "title": "Dates use three formats (2026-03-12, 12/03/2026, 03/12/2026)",
+   "how": "script",
+   "signals": [
+    "dates"
+   ]
+  },
+  {
+   "id": "B09",
+   "title": "Patients Save button has a different shape (radius 22 px, font 20 px)",
+   "how": "script",
+   "signals": [
+    "style:radius"
+   ]
+  },
+  {
+   "id": "B10",
+   "title": "Patients Save button: white on green, contrast 3.3",
+   "how": "script",
+   "signals": [
+    "contrast:Save:list"
+   ]
+  },
+  {
+   "id": "B11",
+   "title": "First logo image has no alt text",
+   "how": "script",
+   "signals": [
+    "noalt:index"
+   ]
+  },
+  {
+   "id": "B12",
+   "title": "Delete order button does not change on hover",
+   "how": "script",
+   "signals": [
+    "nohover:Delete order"
+   ]
+  },
+  {
+   "id": "A01",
+   "title": "Order total is wrong: price x quantity plus the quantity (50 x 3 shows 153)",
+   "how": "agent",
+   "keywords": [
+    "total",
+    "153",
+    "quantity"
+   ]
+  },
+  {
+   "id": "A02",
+   "title": "Phone accepts letters and Save still says Saved",
+   "how": "agent",
+   "keywords": [
+    "phone",
+    "letters"
+   ]
+  },
+  {
+   "id": "A03",
+   "title": "Save accepts a negative price",
+   "how": "agent",
+   "keywords": [
+    "negative",
+    "price"
+   ]
+  },
+  {
+   "id": "A04",
+   "title": "Delete order asks for no confirmation",
+   "how": "agent",
+   "keywords": [
+    "confirm",
+    "delete"
+   ]
+  }
+ ],
+ "controls": [
+  {
+   "id": "C01",
+   "title": "Red Delete order button is on purpose (a danger colour)",
+   "key_prefix": [
+    "style:",
+    "contrast:"
+   ],
+   "detail_has": "Delete order",
+   "agent_words": []
+  },
+  {
+   "id": "C02",
+   "title": "Tax total $118.00 = $100.00 + 18% is correct",
+   "key_prefix": [],
+   "detail_has": "",
+   "agent_words": [
+    "118",
+    "tax"
+   ]
+  },
+  {
+   "id": "C03",
+   "title": "Price, Quantity and Phone inputs have labels but no visible text",
+   "key_prefix": [
+    "noname:form"
+   ],
+   "detail_has": "",
+   "agent_words": []
+  },
+  {
+   "id": "C04",
+   "title": "Nav links are 44 px tall",
+   "key_prefix": [
+    "small:Home",
+    "small:Patients",
+    "small:New order",
+    "small:Reports"
+   ],
+   "detail_has": "",
+   "agent_words": []
+  }
+ ]
+}
