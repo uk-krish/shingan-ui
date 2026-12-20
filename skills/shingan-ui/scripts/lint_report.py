@@ -140,10 +140,14 @@ CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refre
           "cancel": ["cancel-button", "escape", "click-outside", "close-x", "browser-back"], "invalid": ["invalid"], "empty-long": ["empty-long"],
           "double-click": ["double-click"], "loading": ["loading"], "keyboard": ["keyboard"], "result": ["result"], "search-back": ["search-back"], "resize": ["resize"]}
 
-def missing_checks(log, tid, num):
+DEPTHS = ("Basic", "Deep", "Deep Drill")
+BASIC_CHECKS = ("back-next", "refresh", "invalid", "result")
+
+def missing_checks(log, tid, num, names=None):
     """Drill checks with no log line for this stage. `<task> s<N> skipped <check>: <reason>` counts as an answer."""
     miss = []
     for name, aliases in CHECKS.items():
+        if names and name not in names: continue
         ran = any(re.search(r"(?<![\w-])%s s%s %s\b" % (re.escape(tid), num, re.escape(a)), log) for a in aliases)
         skipped = any(re.search(r"(?<![\w-])%s s%s skipped %s: \S" % (re.escape(tid), num, re.escape(a)), log) for a in aliases + [name])
         if not ran and not skipped: miss.append(name)
@@ -204,6 +208,19 @@ def gate_problems(folder, wf_text, run):
     if run is None: out.append("run.json missing or unreadable")
     if wf_text is None: return out + ["workflows.md is required for a live run"]
     log = _logs(folder)
+    rp = os.path.join(folder, "report.md")
+    rep = _read(rp) or ""
+    run_line = re.search(r"^Run: .*· (Basic|Deep Drill|Deep)\s*$", rep, re.M)
+    depth = run_line.group(1) if run_line else None
+    if os.path.exists(rp) and not depth: out.append("report.md: the Run line must end with Basic, Deep or Deep Drill (the depth word the user chose; Deep if none)")
+    cov = _read(os.path.join(folder, "coverage.md"))
+    if cov is not None and not re.search(r"^Browser can: \S", cov, re.M):
+        out.append("coverage.md: add 'Browser can: <what the browser can do>' (and 'cannot: <what it cannot>'); a check that needs a missing power is Blocked, not Driven")
+    names = BASIC_CHECKS if depth == "Basic" else None
+    if depth == "Basic" and not re.search(r"^Basic did not run: \S", rep, re.M):
+        out.append("report.md: a Basic run needs the line 'Basic did not run: <checks>' naming the %d checks it left out" % (len(CHECKS) - len(BASIC_CHECKS)))
+    if depth == "Deep Drill" and not (all(x in log for x in ("at 1920px", " dark", "zoom200")) or re.search(r"^Deep Drill views: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
+        out.append("report.md: Deep Drill needs views at 1920px, dark and 200% zoom in actions.log, or the line 'Deep Drill views: Not verified: <reason>'")
     for tid, stages in _tasks(wf_text):
         stop_at = None
         for i, (cell, st) in enumerate(stages):
@@ -222,14 +239,12 @@ def gate_problems(folder, wf_text, run):
                 elif i < len(stages) - 1: stop_at = i
             elif st == "Driven" and not re.search(r"(?<![\w-])%s s%s\b" % (re.escape(tid), num.group(1)), log):
                 out.append(where + " is Driven with no log line")
-            elif st == "Driven" and missing_checks(log, tid, num.group(1)):
-                out.append(where.replace("workflows.md %s: stage" % tid, "workflows.md %s: stage" % tid) + " is Driven but the log has no line for: %s (write the check, or '%s s%s skipped <check>: <reason>')" % (", ".join(missing_checks(log, tid, num.group(1))), tid, num.group(1)))
+            elif st == "Driven" and missing_checks(log, tid, num.group(1), names):
+                out.append(where + " is Driven but the log has no line for: %s (write the check, or '%s s%s skipped <check>: <reason>')" % (", ".join(missing_checks(log, tid, num.group(1), names)), tid, num.group(1)))
             elif st == NOT_REACHED and run is not None and run.get("ended") not in ("interrupted", "narrowed", "in progress"):
                 out.append(where + " is '%s' but run.json says the run finished" % NOT_REACHED)
     n, m = completion(wf_text)
-    rp = os.path.join(folder, "report.md")
     if os.path.exists(rp):
-        with open(rp, encoding="utf-8") as f: rep = f.read()
         if "Driven to the end: %d of %d tasks" % (n, m) not in rep:
             out.append("report.md: completion line must read 'Driven to the end: %d of %d tasks'" % (n, m))
         k = sum(1 for _, sts in _tasks(wf_text) if any(st.startswith("Stopped by rule") for _, st in sts))
@@ -260,11 +275,11 @@ def replay_problems(folder, run, report_text, card_ids=(), csv_ids=()):
         if res is None: out.append("report.md: earlier finding %s has no row in '## Earlier findings' (| Earlier ID | Title | Result |)" % gid); continue
         if res.startswith("Not replayed"):
             if run is not None and run.get("ended") == "finished": out.append("report.md: earlier finding %s is 'Not replayed' but run.json says the run finished; replay it" % gid)
-        elif res not in ("Still open", "Fixed"): out.append("report.md: earlier finding %s result must be Still open, Fixed or Not replayed: <reason>" % gid)
+        elif res not in ("Still open", "Fixed", "Regressed"): out.append("report.md: earlier finding %s result must be Still open, Fixed, Regressed (fixed before, open again) or Not replayed: <reason>" % gid)
         elif not re.search(r"\breplay %s\b" % re.escape(gid), log): out.append("report.md: earlier finding %s is %s but no log line 'replay %s' shows the replay" % (gid, res, gid))
-        elif res == "Still open":  # an open bug keeps its ID and is ranked with the new ones
-            if gid not in card_ids: out.append("report.md: earlier finding %s is Still open but has no card; keep its ID and write the card" % gid)
-            if gid not in csv_ids: out.append("findings.csv: earlier finding %s is Still open but has no row" % gid)
+        elif res in ("Still open", "Regressed"):  # an open bug keeps its ID and is ranked with the new ones
+            if gid not in card_ids: out.append("report.md: earlier finding %s is %s but has no card; keep its ID and write the card" % (gid, res))
+            if gid not in csv_ids: out.append("findings.csv: earlier finding %s is %s but has no row" % (gid, res))
     return out
 
 RESULT_KEYS = ["style_mismatches", "near_colors", "scale", "failed_fonts", "leftovers", "broken_images", "stretched_images", "capitalization",
@@ -396,8 +411,9 @@ def lint(folder):
             problems.append("missing file: " + os.path.relpath(f, folder)); continue
         t = open(f, encoding="utf-8").read(); rel = os.path.relpath(f, folder)
         if EMOJI.search(t): problems.append("%s: emoji found" % rel)
+        unquoted = re.sub(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d|`[^`\n]*`', "", t)  # the app's own words are not ours
         for w in BANNED:
-            if re.search(r"\b" + re.escape(w), t, re.I): problems.append("%s: banned phrase '%s'" % (rel, w))
+            if re.search(r"\b" + re.escape(w), unquoted, re.I): problems.append("%s: banned phrase '%s'" % (rel, w))
         if os.path.basename(f) == "report.md":
             sk = re.search(r"^Skill: shingan-ui (\S+)\s*$", t, re.M)
             if not sk: problems.append("report.md: missing 'Skill: shingan-ui %s' line under the Run line" % VERSION)
