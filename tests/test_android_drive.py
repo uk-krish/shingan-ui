@@ -106,3 +106,31 @@ class Finder(unittest.TestCase):
         self.assertEqual(ck.find_label(DUMP % "false", "Save"), (200, 240))
 
 if __name__ == "__main__": unittest.main()
+
+def node(text, bounds, clickable="false", scroll="false"):
+    return '<node text="%s" content-desc="" clickable="%s" scrollable="%s" bounds="[%d,%d][%d,%d]"/>' % ((text, clickable, scroll) + tuple(bounds))
+
+class Layout(unittest.TestCase):
+    W, H = 1080, 2000
+    def lay(self, *nodes): return ck.layout("<hierarchy>%s</hierarchy>" % "".join(nodes), self.W, self.H)
+
+    def test_text_past_the_screen_edge_is_cut_off(self):
+        self.assertEqual([x["text"] for x in self.lay(node("Reports", (900, 300, 1300, 380)))["cut_off"]], ["Reports"])
+    def test_text_inside_the_screen_is_fine(self):
+        self.assertEqual(self.lay(node("Reports", (100, 300, 500, 380)))["cut_off"], [])
+    def test_a_row_that_scrolls_may_peek_past_the_edge(self):
+        scroller = '<node text="" clickable="false" scrollable="true" bounds="[0,300][1080,380]">%s</node>' % node("Reports", (900, 300, 1300, 380), "true")
+        self.assertEqual(self.lay(scroller)["cut_off"], [])
+    def test_text_wider_than_a_parent_that_does_not_scroll_is_cut_off(self):
+        box = '<node text="" clickable="false" scrollable="false" bounds="[0,300][500,380]">%s</node>' % node("Collections", (300, 300, 800, 380))
+        self.assertEqual([x["text"] for x in self.lay(box)["cut_off"]], ["Collections"])
+    def test_the_same_title_twice_at_the_top_is_found(self):
+        self.assertEqual([x["text"] for x in self.lay(node("Customers", (40, 100, 500, 180)), node("customers", (40, 200, 500, 280)))["double_titles"]], ["Customers"])
+    def test_the_same_word_low_on_the_screen_or_on_buttons_is_fine(self):
+        self.assertEqual(self.lay(node("Save", (40, 1500, 500, 1580)), node("Save", (40, 1700, 500, 1780)), node("Open", (40, 100, 500, 180), "true"), node("Open", (40, 200, 500, 280), "true"))["double_titles"], [])
+
+class LayoutInLog(Base):
+    def test_the_probe_line_counts_layout_problems_only_when_there_are_some(self):
+        open(os.environ["FAKE_DUMP"], "w").write("<hierarchy>%s%s</hierarchy>" % (node("Customers", (40, 100, 500, 180)), node("Customers", (40, 200, 500, 280))))
+        self.d.probe("home")
+        self.assertRegex(open(os.path.join(self.d.out, "actions.log")).read(), r"probe home \d+dp: \d+ small targets, \d+ unlabeled controls, 1 double titles")

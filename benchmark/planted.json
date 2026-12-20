@@ -1,5 +1,5 @@
 {
- "app": "benchmark/app (index.html, list.html, form.html)",
+ "app": "benchmark/app (index.html, list.html, form.html, cards.html)",
  "bugs": [
   {
    "id": "B01",
@@ -134,6 +134,38 @@
     "confirm",
     "delete"
    ]
+  },
+  {
+   "id": "B13",
+   "title": "Branch tab row cuts the last tab (Reports) in half",
+   "how": "script",
+   "signals": [
+    "cutoff:Reports"
+   ]
+  },
+  {
+   "id": "B14",
+   "title": "The date 20/12/2026 breaks in the middle of a word",
+   "how": "script",
+   "signals": [
+    "midword:20/12/2026"
+   ]
+  },
+  {
+   "id": "B15",
+   "title": "The page shows the same title twice (h1 and h2 Branches)",
+   "how": "script",
+   "signals": [
+    "duptitle:branches"
+   ]
+  },
+  {
+   "id": "B16",
+   "title": "Two texts are drawn over each other",
+   "how": "script",
+   "signals": [
+    "overlap:Overlap A"
+   ]
   }
  ],
  "controls": [
@@ -176,6 +208,33 @@
     "small:Reports"
    ],
    "detail_has": "",
+   "agent_words": []
+  },
+  {
+   "id": "C05",
+   "title": "A tab row that fits (Sales, Stock, Bills) is not cut",
+   "key_prefix": [
+    "cutoff:"
+   ],
+   "detail_has": "Stock",
+   "agent_words": []
+  },
+  {
+   "id": "C06",
+   "title": "A hyphenated word may wrap at the hyphen (well-known)",
+   "key_prefix": [
+    "midword:"
+   ],
+   "detail_has": "well-known",
+   "agent_words": []
+  },
+  {
+   "id": "C07",
+   "title": "h1 Branches and h2 Branch list are different titles",
+   "key_prefix": [
+    "duptitle:"
+   ],
+   "detail_has": "branch list",
    "agent_words": []
   }
  ]

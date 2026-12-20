@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "skills", "shingan-ui", "scripts"))
 PLANTED = json.load(open(os.path.join(HERE, "planted.json"), encoding="utf-8"))
-PAGES = ("index", "list", "form")
+PAGES = ("index", "list", "form", "cards")
 
 def jl(path):
     with open(path, encoding="utf-8") as f: return json.load(f)
@@ -41,6 +41,10 @@ def flags(out):
     for x in c["leftovers"]: fl.append(("leftover:" + x["match"], x["text"]))
     for x in c["stretched_images"]: fl.append(("stretched:" + x["id"], json.dumps(x)))
     for x in c["broken_images"]: fl.append(("brokenimg:" + x["id"], json.dumps(x)))
+    for x in c.get("cut_off", []): fl.append(("cutoff:" + x["text"], json.dumps(x)))
+    for x in c.get("broken_words", []): fl.append(("midword:" + x["text"], json.dumps(x)))
+    for x in c.get("duplicate_titles", []): fl.append(("duptitle:" + x["text"].lower(), json.dumps(x)))
+    for x in c.get("overlaps", []): fl.append(("overlap:" + x["text"], json.dumps(x)))
     return fl
 
 def score(fl):

@@ -25,6 +25,23 @@ def _has_label(node):
 def no_label(dump_xml):
     return [dict(check="no_label", resource_id=n.get("resource-id", ""), bounds=_bounds(n)) for n in _clickable(dump_xml) if not _has_label(n)]
 
+def layout(dump_xml, width, height):
+    """Text cut off by the screen edge or by a parent that does not scroll, and the same title twice in the top third.
+    shortcut: a row inside a scrollable parent may peek on purpose, so it is skipped; the agent judges those by eye."""
+    cut, tops = [], {}
+    def walk(n, parent_b, scrolls):
+        b, text = _bounds(n), (n.get("text") or "").strip()
+        if text and b and b[2] > b[0] and not scrolls:
+            l, t, r, _ = b
+            if (r > width + 1 and l < width - 1) or (l < -1 and r > 1) or (parent_b and r > parent_b[2] + 1 and l < parent_b[2] - 1):
+                cut.append(dict(check="cut_off", text=text[:40], bounds=b))
+            if 1 < len(text) <= 40 and b[1] < height / 3 and n.get("clickable") != "true" and not n.get("_in_click"): tops.setdefault(text.lower(), []).append(text)
+        for c in n.findall("node"):
+            if n.get("clickable") == "true": c.set("_in_click", "1")
+            walk(c, b or parent_b, scrolls or n.get("scrollable") == "true")
+    walk(ET.fromstring(dump_xml), None, False)
+    return dict(cut_off=cut, double_titles=[dict(check="double_title", text=v[0]) for v in tops.values() if len(v) > 1])
+
 def _differs(a, b, tol=40): return sum(abs(x - y) for x, y in zip(a[:3], b[:3])) > tol
 
 def pressed_corners(normal_png, pressed_png, bounds):

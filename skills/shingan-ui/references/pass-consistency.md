@@ -23,6 +23,10 @@ Name exactly one of these in `Found by` (for example `consistency pass, style-mi
 | `capitalization` | `wording-mismatch` | UX | Minor |
 | `synonyms` (the same action under two names) | `wording-mismatch` | UX | Minor |
 | `date_formats`, `money_formats` | `format-mismatch` | UX | Minor; Major when the formats can be read as different values (03/04 as March or April) |
+| `cut_off` (text hidden by a box that clips it, or cut by the screen edge; a row that scrolls is listed with the note "a row that scrolls", judge it in the screenshot) | `layout` | UI | Major when the cut text is a button, tab or price; otherwise Minor |
+| `broken_words` (a word split in the middle, not at a hyphen or slash) | `layout` | UI | Minor; Major for a date, a number or an ID |
+| `duplicate_titles` (two titles with the same words in the top of a screen) | `layout` | UI | Minor |
+| `overlaps` (text drawn over other text) | `layout` | UI | Major |
 | `hover_gaps` | `no-hover-style` | UI | Minor |
 | `no_focus` | `no-focus-style` | Accessibility | Major (WCAG 2.4.7 Focus Visible) when a screenshot of the focused control shows no visible change; otherwise Suspected |
 

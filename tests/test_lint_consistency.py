@@ -106,6 +106,34 @@ class Results(unittest.TestCase):
         ok = lint(**self.files({}, "Hover and focus: Not verified: browser tool cannot hover\nDead links: Not verified: no script run", states=False))
         self.assertNotIn("Hover and focus", ok); self.assertNotIn("Dead links", ok)
 
+class LayoutResults(unittest.TestCase):
+    def files(self, res):
+        return {"evidence/main/home-checks-1280.json": CHECKS, "evidence/consistency.json": json.dumps(res), "coverage.md": COV}
+
+    def test_each_layout_result_needs_a_card_or_a_line(self):
+        for key in ("cut_off", "broken_words", "duplicate_titles", "overlaps"):
+            self.assertIn("consistency.json has %s results" % key, lint(**self.files({key: [{"text": "x"}]})))
+
+    def test_a_line_is_enough(self):
+        line = "\nConsistency cut_off: checked, fine: the row scrolls on purpose"
+        self.assertNotIn("consistency.json has cut_off", lint(**dict(self.files({"cut_off": [{"text": "x"}]}), **{"coverage.md": COV + line})))
+
+class WeakNotVerified(unittest.TestCase):
+    NO_DATA = COV.split("\n\nConsistency")[0]
+    def cov(self, can, line):
+        return self.NO_DATA.replace("Browser can: resize to 375, 768 and 1280, hover, keyboard, screenshots; cannot:", "Browser can: %s; cannot:" % can) + "\n\n" + line
+
+    def test_refused_when_the_browser_can_run_scripts(self):
+        out = lint(**{"coverage.md": self.cov("run JavaScript on the page, screenshots", "Consistency: Not verified: no time")})
+        self.assertIn("Browser can run scripts", out); self.assertIn("'Consistency: Not verified' is not accepted", out)
+
+    def test_refused_for_hover_and_focus_when_the_browser_can_read_the_dom(self):
+        c = self.cov("read the DOM, screenshots", "Consistency: Not verified: x\nHover and focus: Not verified: x\nDead links: Not verified: x")
+        self.assertIn("'Hover and focus: Not verified' is not accepted", lint(**{"coverage.md": c, "evidence/main/home-checks-1280.json": CHECKS, "evidence/consistency.json": "{}"}))
+
+    def test_allowed_when_the_browser_cannot(self):
+        self.assertEqual(lint(**{"coverage.md": self.cov("screenshots only", "Consistency: Not verified: the browser tool cannot run scripts")}).count("Browser can run scripts"), 0)
+
 class RoundLines(unittest.TestCase):
     LEDGER = "round,run_id,id,title\n2,20261220-100000,G-001,x\n"
     def test_ledger_needs_round_and_next_lines(self):

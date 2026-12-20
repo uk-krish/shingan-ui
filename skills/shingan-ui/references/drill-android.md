@@ -47,9 +47,12 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 How to capture them:
 
     for dp in (360, 411, 800):
-        d.with_width_dp(dp, lambda: d.probe("<screen>"))        # logs: probe <screen> <dp>dp: N small targets, M unlabeled controls
+        d.with_width_dp(dp, lambda: d.probe("<screen>"))        # logs: probe <screen> <dp>dp: N small targets, M unlabeled controls[, C cut-off][, D double titles]
     d.with_dark(lambda: d.screenshot("<screen>-dark"));  d.log("view <screen> dark")
     # only when the user asked for big text:
     d.with_font_scale(2.0, lambda: d.screenshot("<screen>-font200"));  d.log("view <screen> font200")
 
 The screen size and the old size are put back after each step, even when it fails. If the emulator or phone cannot take a size (some real phones refuse `wm size`), write `Sizes: Not verified: <reason>`. A 800 dp width on a small phone screen is a squeezed phone, not a real tablet: say so in the finding.
+
+## Layout check (2.12.0)
+`d.probe()` also reads the UI tree for text that goes past the screen edge or past a parent that does not scroll (`cut-off`), and for the same title twice in the top third of the screen (`double titles`). The counts show in the probe line only when they are not zero. When they are, write a card with `Found by: layout`, or the line `Layout: ignored|checked, fine: <reason>` in `coverage.md`. A row inside a scrolling parent is skipped on purpose (a chip row that peeks is normal); look at those in the screenshot.
