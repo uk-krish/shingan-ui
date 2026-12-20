@@ -24,11 +24,14 @@ def _path(folder): return os.path.join(folder, "run.json")
 def load(folder):
     with open(_path(folder), encoding="utf-8") as f: return json.load(f)
 
-def _save(folder, run):
-    os.makedirs(folder, exist_ok=True)
-    tmp = _path(folder) + ".tmp"  # write then rename, so a crash never leaves a half-written run.json
-    with open(tmp, "w", encoding="utf-8") as f: json.dump(run, f, indent=2)
-    os.replace(tmp, _path(folder))
+def atomic_write(path, text):
+    """Write then rename, so a crash never leaves a half-written file."""
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: f.write(text)
+    os.replace(tmp, path)
+
+def _save(folder, run): atomic_write(_path(folder), json.dumps(run, indent=2))
 
 def init(folder, host, scope, attended, site=None, now=None):
     if host not in HOSTS: raise ValueError("host must be local or staging")
@@ -40,7 +43,15 @@ def init(folder, host, scope, attended, site=None, now=None):
             if (run.get("host"), run.get("scope"), origin(run.get("site"))) != (host, scope, origin(site)):
                 raise ValueError("unfinished run %s on %s (scope %s, site %s); continue it or end it first" % (run.get("run_id"), run.get("host"), run.get("scope"), run.get("site")))
             return run["run_id"]
-    rid = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    rid = base = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    old = load(folder)["run_id"] if os.path.exists(_path(folder)) else None
+    n = 1
+    while rid == old or os.path.exists(os.path.join(folder, "history", rid)):  # two runs in one second still get two ids
+        n += 1; rid = "%s-%d" % (base, n)
+    if old:  # keep the finished run's own files; the next run must not overwrite them
+        h = os.path.join(folder, "history", old); os.makedirs(h, exist_ok=True)
+        for f in ("run.json", "findings.csv", "created-records.md"):
+            if os.path.exists(os.path.join(folder, f)): shutil.copyfile(os.path.join(folder, f), os.path.join(h, f))
     if os.path.exists(os.path.join(folder, "findings.csv")):  # a new run replays every finding the last one made
         shutil.copyfile(os.path.join(folder, "findings.csv"), os.path.join(folder, "previous-findings.csv"))
     _save(folder, {"run_id": rid, "tag": "SHINGAN-TEST-" + rid, "scope": scope, "host": host, "site": site, "attended": bool(attended),
@@ -52,11 +63,15 @@ def answer(folder, key, value):
     run = load(folder); run["answers"][key] = value; _save(folder, run)
 
 def add_timing(folder, seconds):
-    run = load(folder); run["timings"].append(float(seconds)); _save(folder, run)
+    t = float(seconds)
+    if not (math.isfinite(t) and t > 0): raise ValueError("seconds must be a number above 0")
+    run = load(folder); run["timings"].append(t); _save(folder, run)
 
 def end(folder, how):
     if how not in ENDS: raise ValueError("end must be one of: " + ", ".join(ENDS))
-    run = load(folder); run["ended"] = how; _save(folder, run)
+    run = load(folder)
+    if run["ended"] in ("finished", "narrowed"): raise ValueError("run %s is already %s" % (run["run_id"], run["ended"]))
+    run["ended"] = how; _save(folder, run)
 
 def estimate(stages_left, timings):
     n = stages_left
@@ -68,12 +83,17 @@ def estimate(stages_left, timings):
 if __name__ == "__main__":
     cmd, folder, *rest = sys.argv[1:]
     if cmd == "init":
+        if rest[2] not in ("yes", "no"): sys.exit("attended must be yes or no")
         try: print(init(folder, rest[0], rest[1], rest[2] == "yes", rest[3] if len(rest) > 3 else None))
         except ValueError as e: sys.exit(str(e))
     elif cmd == "answer":
         try: answer(folder, rest[0], rest[1])
         except ValueError as e: sys.exit(str(e))
-    elif cmd == "time": add_timing(folder, rest[0])
+    elif cmd == "time":
+        try: add_timing(folder, rest[0])
+        except ValueError as e: sys.exit(str(e))
     elif cmd == "estimate": print("about %d–%d minutes" % estimate(int(rest[0]), load(folder)["timings"]))
-    elif cmd == "end": end(folder, rest[0])
+    elif cmd == "end":
+        try: end(folder, rest[0])
+        except ValueError as e: sys.exit(str(e))
     else: sys.exit("unknown command: " + cmd)

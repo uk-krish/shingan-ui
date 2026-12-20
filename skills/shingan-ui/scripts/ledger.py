@@ -14,26 +14,27 @@ HEADER = "# Data added\n\n| " + " | ".join(COLS) + " |\n|" + "---|" * len(COLS) 
 
 def _path(folder): return os.path.join(folder, "created-records.md")
 
-def _cell(v): return str(v).replace("|", "\\|")
+def _cell(v): return " ".join(str(v).replace("|", "\\|").split())  # one line per record
 
 def rows(folder):
     if not os.path.exists(_path(folder)): return []
     with open(_path(folder), encoding="utf-8") as f: lines = f.read().splitlines()
     out = []
     for line in lines:
+        if line.startswith("| D-") and len(re.split(r"(?<!\\)\|", line.strip().strip("|"))) not in (len(COLS) - 1, len(COLS)):
+            raise ValueError("created-records.md has a row that does not fit the table: " + line[:60])
         cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
         if line.startswith("| D-") and len(cells) == len(COLS) - 1: cells.append("created")  # a file written before 2.7.1 has no State column
         if line.startswith("| D-") and len(cells) == len(COLS): out.append(dict(zip(COLS, cells)))
     return out
 
 def _write(folder, rs):
-    with open(_path(folder), "w", encoding="utf-8") as f:
-        f.write(HEADER + "".join("| " + " | ".join(_cell(r[c]) for c in COLS) + " |\n" for r in rs))
+    run_state.atomic_write(_path(folder), HEADER + "".join("| " + " | ".join(_cell(r[c]) for c in COLS) + " |\n" for r in rs))
 
 def add(folder, task, stage, what, where, remove, state="created"):
     rs, tag = rows(folder), run_state.load(folder)["tag"]
     if tag not in what: raise ValueError("what must contain the run tag %s" % tag)
-    rid = "D-%02d" % (len(rs) + 1)
+    rid = "D-%02d" % (max([int(r["ID"][2:]) for r in rs], default=0) + 1)
     rs.append(dict(zip(COLS, [rid, task, stage, what, where, tag, remove, "no", state])))
     _write(folder, rs); return rid
 
