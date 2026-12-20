@@ -16,7 +16,7 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 | refresh | `restart(package, target)`: force-stop and open again. It never clears data. Is the draft kept or lost? | `refresh` or `restart` |
 | cancel | The Cancel button, system Back (`back()`), a tap outside a dialog, the close X | `cancel-button`, `system-back`, `click-outside`, `close-x` |
 | invalid | `type_text` with a bad value, then submit. Is the error shown and clear? | `invalid` |
-| empty-long | Submit empty. Type 300 characters. Does the text fit and wrap? | `empty-long` |
+| empty-long | Submit empty. Type 300 characters. Does the text fit and wrap? Then the limits: the minimum and maximum value or length, one step inside each and one past each. Is a value past the limit refused with a message that names it? | `empty-long`, `boundary` |
 | double-click | `double_tap` on the action. Only on a non-final button. | `double-click` or `double-tap` |
 | loading | `screenshot` at once after the action, then `wait_for`. Is there a loading sign and no dead screen? | `loading` |
 | keyboard | `key("TAB")` through the fields. `keyboard_shown()` after a tap in a field: does the keyboard cover the field or the Save button? | `keyboard` |

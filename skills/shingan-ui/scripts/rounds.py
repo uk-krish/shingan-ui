@@ -58,7 +58,11 @@ def carry_over(folder):
     if not led or not os.path.exists(prev): return
     rows = _read(prev); have = {r["id"] for r in rows}; last = {}
     for r in led: last[r["id"]] = r  # the latest row of an id wins
-    add = [r for r in last.values() if r["status"] != "fixed" and r["id"] not in have]
+    top = max(int(r["round"]) for r in led); nfixed = {}
+    for r in led:
+        if r["status"] == "fixed": nfixed[r["id"]] = nfixed.get(r["id"], 0) + 1
+    # still open, or fixed in the round that just ended (replayed once more, so a Regressed result is possible)
+    add = [r for r in last.values() if r["id"] not in have and (r["status"] != "fixed" or (int(r["round"]) == top and nfixed[r["id"]] == 1))]
     if not add: return
     with open(prev, encoding="utf-8", newline="") as f: cols = csv.DictReader(f).fieldnames
     with open(prev, "w", encoding="utf-8", newline="") as f:

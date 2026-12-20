@@ -83,7 +83,8 @@ class ColdRead(unittest.TestCase):
 class Regressed(unittest.TestCase):
     def test_regressed_is_a_result(self):
         out = lint(**{"previous-findings.csv": "id,title\nG-001,Old\n", "evidence/main/actions.log": LOG + "10:09:00 replay G-001 -> bug is back\n",
-                      "report.md": REPORT + "\n## Earlier findings\n| Earlier ID | Title | Result |\n|---|---|---|\n| G-001 | Old | Regressed |\n"})
+                      "findings-ledger.csv": "round,run_id,id,title,kind,status\n1,a,G-001,Old,full,found\n2,b,G-001,Old,full,fixed\n",
+                      "report.md": REPORT + "\n## Earlier findings\n| Earlier ID | Title | Result |\n|---|---|---|\n| G-001 | Old | Regressed |\n\nRound 2: the bug is back\nNext round: run again\n"})
         self.assertEqual(out, "")
     def test_message_names_regressed(self):
         self.assertIn("Regressed", lint(**{"previous-findings.csv": "id,title\nG-001,Old\n", "report.md": REPORT + "\n## Earlier findings\n| Earlier ID | Title | Result |\n|---|---|---|\n| G-001 | Old | Maybe |\n"}))

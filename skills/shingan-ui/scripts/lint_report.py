@@ -138,7 +138,7 @@ def needs_problems(blocks):
     return out
 
 CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refresh", "restart"],  # restart: Android force-stop and relaunch
-          "cancel": ["cancel-button", "escape", "click-outside", "close-x", "browser-back", "system-back"], "invalid": ["invalid"], "empty-long": ["empty-long"],
+          "cancel": ["cancel-button", "escape", "click-outside", "close-x", "browser-back", "system-back"], "invalid": ["invalid"], "empty-long": ["empty-long", "boundary"],
           "double-click": ["double-click", "double-tap"], "loading": ["loading"], "keyboard": ["keyboard"], "result": ["result"], "search-back": ["search-back"], "resize": ["resize", "rotate"]}
 
 DEPTHS = ("Basic", "Deep", "Deep Drill")
@@ -291,12 +291,17 @@ def replay_problems(folder, run, report_text, card_ids=(), csv_ids=()):
     section = (report_text or "").split("## Earlier findings", 1)[1] if "## Earlier findings" in (report_text or "") else ""
     rows = {m.group(1): m.group(2) for m in REPLAY_ROW.finditer(section)}
     log, out = _logs(folder), []
+    led = os.path.join(folder, "findings-ledger.csv")
+    fixed = {r["id"] for r in csv.DictReader(open(led, encoding="utf-8"))
+             if r.get("status") == "fixed"} if os.path.exists(led) else set()
     for gid in ids:
         res = rows.get(gid)
         if res is None: out.append("report.md: earlier finding %s has no row in '## Earlier findings' (| Earlier ID | Title | Result |)" % gid); continue
         if res.startswith("Not replayed"):
             if run is not None and run.get("ended") == "finished": out.append("report.md: earlier finding %s is 'Not replayed' but run.json says the run finished; replay it" % gid)
         elif res not in ("Still open", "Fixed", "Regressed"): out.append("report.md: earlier finding %s result must be Still open, Fixed, Regressed (fixed before, open again) or Not replayed: <reason>" % gid)
+        elif res == "Regressed" and gid not in fixed:
+            out.append("report.md: earlier finding %s is Regressed, but no earlier round marked it Fixed in findings-ledger.csv (Regressed needs a Fixed round first; otherwise write Still open)" % gid)
         elif not re.search(r"\breplay %s\b" % re.escape(gid), log): out.append("report.md: earlier finding %s is %s but no log line 'replay %s' shows the replay" % (gid, res, gid))
         elif res in ("Still open", "Regressed"):  # an open bug keeps its ID and is ranked with the new ones
             if gid not in card_ids: out.append("report.md: earlier finding %s is %s but has no card; keep its ID and write the card" % (gid, res))
