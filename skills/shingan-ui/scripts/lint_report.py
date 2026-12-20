@@ -233,6 +233,10 @@ def gate_problems(folder, wf_text, run, plat="web"):
     ans = (run or {}).get("answers"); ans = ans if isinstance(ans, dict) else {}
     if ans.get("big_text") == "yes" and big not in log and not re.search(r"^Big text: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M):
         out.append("report.md: the user asked for big text (200%%); actions.log needs a %s view, or the line 'Big text: Not verified: <reason>'" % big)
+    resp = ans.get("responsive_only") == "yes" and plat != "android"  # the user asked for a responsive-only run: sizes are the work, other checks may be skipped
+    rw = (320, 375, 768, 1024, 1280)
+    if resp and not (all(re.search(r"\bprobe \S+ %dpx\b" % w, log) for w in rw) or re.search(r"^Sizes: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
+        out.append("report.md: Responsive only needs probe lines at 320, 375, 768, 1024 and 1280 px in actions.log, or the line 'Sizes: Not verified: <reason>'")
     driven = []
     for tid, stages in _tasks(wf_text):
         stop_at = None
@@ -261,7 +265,7 @@ def gate_problems(folder, wf_text, run, plat="web"):
     if os.path.exists(rp):
         if "Driven to the end: %d of %d tasks" % (n, m) not in rep:
             out.append("report.md: completion line must read 'Driven to the end: %d of %d tasks'" % (n, m))
-        charter = re.search(r"^Charter: \S", rep, re.M)
+        charter = re.search(r"^Charter: \S", rep, re.M) or resp
         sk, slots = skip_counts(log, driven, names)
         got = re.search(r"^Checks skipped: (\d+) of (\d+)\b", rep, re.M)
         if driven and (not got or (int(got.group(1)), int(got.group(2))) != (sk, slots)):
