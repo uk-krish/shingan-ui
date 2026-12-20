@@ -210,7 +210,8 @@ class Device:
         """Screenshot and UI tree at the current width, then touch-target and label counts, logged as `probe <name> <W>dp: ...`."""
         w, _, _ = self._size()
         dp = round(w / self.density())
-        self.screenshot("%s-%ddp" % (name, dp)); xml = open(self.ui_dump("%s-%ddp" % (name, dp)), encoding="utf-8").read()
+        fn = "%s-%ddp" % (re.sub(r"[^\w.-]+", "-", name).strip("-") or "screen", dp)  # a route like /patients/new is not a file name
+        self.screenshot(fn); xml = open(self.ui_dump(fn), encoding="utf-8").read()
         small, nolabel = ck.touch_target(xml, self.density()), ck.no_label(xml)
         self.log("probe %s %ddp: %d small targets, %d unlabeled controls" % (name, dp, len(small), len(nolabel)))
         return small, nolabel

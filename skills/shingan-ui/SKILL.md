@@ -1,6 +1,6 @@
 ---
 name: shingan-ui
-version: 2.8.2
+version: 2.9.0
 description: Use when asked to find UI gaps, UX gaps or workflow gaps in a web, Android or iOS frontend, from its source code, a running local or staging copy, or both. Also use for requests to audit, QA, review or find what is missing or broken in an app's screens, flows, states, forms or accessibility, even when the user does not name a gap type.
 ---
 
@@ -13,7 +13,7 @@ Consistency is the point. Capture the app once, then run every pass on that same
 ## Before you start
 Say the skill version from this file's `version` line and the folder this SKILL.md was loaded from, in your first message. If the folder is not the installed plugin copy (a plugin cache folder named with the version), say so in the same message and carry on: an old copy of the skill may be shadowing the new one, so name the version you found and warn when two versions are installed. Do not stop; the lint's `Skill:` line check still catches a report made with the wrong copy.
 
-For a web app, read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. For Android (native, Flutter and other frameworks), `references/capture-android.md` is the whole intake (skip the web intake). Read `references/capture-android.md` (source scanner, `adb` live capture, bug catalog; live needs the staging sentence). If it is iOS, read `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
+For a web app, read `references/capture-web.md` and follow its intake. It asks for the source folder, the URL, a test login and the scope. It refuses production. For Android (native, Flutter and other frameworks), `references/capture-android.md` is the whole intake (skip the web intake). Read `references/capture-android.md` (source scanner, `adb` live capture, bug catalog; live needs the staging sentence). To drive an Android or Flutter app through its workflows, also read `references/drill.md` and then `references/drill-android.md`. If it is iOS, read `references/capture-ios.md`: only source analysis is available, and every live check is Not verified.
 
 Modes: source only, live app only, both (the default, it enables the cross-check). The mode follows what the user gives: a URL and a source folder run both; a URL alone runs live app only and the code checks are left out; a source folder alone runs source only. When the user gives a staging or local URL and no source folder, ask once for the source folder; if there is none, run live app only and say that the code checks were skipped. A source-only run writes `leads.md`, not `report.md`: with no live check, findings are leads to verify.
 
