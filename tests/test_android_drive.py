@@ -1,0 +1,95 @@
+"""Phase A1: the Android driver (tap, type, back, swipe, rotate, wait) tested against a fake adb. No real device was used."""
+import os, stat, sys, tempfile, unittest, textwrap
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "shingan-ui", "scripts"))
+import android_device as ad
+import android_checks as ck
+
+FAKE = textwrap.dedent('''\
+    #!/usr/bin/env python3
+    import os, sys
+    a = sys.argv[1:]
+    if a[:2] == ["-s", "EMU1"]: a = a[2:]
+    open(os.environ["FAKE_LOG"], "a").write(" ".join(a) + "\\n")
+    j = " ".join(a)
+    if a[0] == "devices": print("List of devices attached\\nEMU1\\tdevice")
+    elif "uiautomator" in j: print(open(os.environ["FAKE_DUMP"]).read())
+    elif "user_rotation" in j and "get" in j: print("0")
+    elif "accelerometer_rotation" in j and "get" in j: print("1")
+    elif "screencap" in j: sys.stdout.buffer.write(b"x")
+''')
+DUMP = ('<hierarchy><node text="Save" content-desc="" clickable="true" password="false" focused="false" bounds="[100,200][300,280]"/>'
+        '<node text="" content-desc="Open menu" clickable="true" password="false" focused="false" bounds="[0,0][100,100]"/>'
+        '<node text="" content-desc="" clickable="false" password="true" focused="%s" bounds="[0,300][500,380]"/></hierarchy>')
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.mkdtemp()
+        self.adb = os.path.join(self.t, "adb"); open(self.adb, "w").write(FAKE); os.chmod(self.adb, 0o755)
+        os.environ["FAKE_LOG"] = os.path.join(self.t, "calls"); os.environ["FAKE_DUMP"] = os.path.join(self.t, "dump.xml")
+        open(os.environ["FAKE_DUMP"], "w").write(DUMP % "false")
+        self.d = ad.Device(adb=self.adb, serial="EMU1", out=os.path.join(self.t, "ev"), staging_confirmed=True)
+        from unittest import mock
+        pt = mock.patch.object(ad.time, "sleep", lambda s: None); pt.start(); self.addCleanup(pt.stop)
+    def calls(self): return open(os.environ["FAKE_LOG"]).read().splitlines() if os.path.exists(os.environ["FAKE_LOG"]) else []
+
+class Actions(Base):
+    def test_tap_sends_input_tap_and_logs_it(self):
+        self.d.tap(10, 20, "Save")
+        self.assertIn("shell input tap 10 20", self.calls())
+        self.assertIn("tap 10 20 Save", open(os.path.join(self.d.out, "actions.log")).read())
+    def test_tap_by_label_finds_the_centre(self):
+        self.d.tap_label("Save", self.d.ui_dump("s1"))
+        self.assertIn("shell input tap 200 240", self.calls())
+    def test_tap_by_content_desc(self):
+        self.d.tap_label("Open menu", self.d.ui_dump("s1"))
+        self.assertIn("shell input tap 50 50", self.calls())
+    def test_missing_label_is_not_verified(self):
+        with self.assertRaisesRegex(ad.NotVerified, "no control labelled"):
+            self.d.tap_label("Delete", self.d.ui_dump("s1"))
+    def test_back_swipe_and_keys(self):
+        self.d.back(); self.d.swipe(1, 2, 3, 4); self.d.key("ENTER")
+        c = self.calls()
+        self.assertIn("shell input keyevent KEYCODE_BACK", c)
+        self.assertIn("shell input swipe 1 2 3 4 300", c)
+        self.assertIn("shell input keyevent KEYCODE_ENTER", c)
+    def test_unknown_key_is_refused(self):
+        with self.assertRaises(ad.NotVerified): self.d.key("POWER")
+    def test_no_action_without_the_staging_sentence(self):
+        d = ad.Device(adb=self.adb, serial="EMU1", out=self.d.out)
+        for fn in (lambda: d.tap(1, 1), d.back, lambda: d.type_text("a"), lambda: d.swipe(1, 2, 3, 4)):
+            with self.assertRaisesRegex(ad.NotVerified, "staging"): fn()
+        self.assertEqual(self.calls(), [])
+
+class Typing(Base):
+    def test_text_is_escaped_for_the_device_shell(self):
+        self.d.type_text("Ann Lee & Co")
+        self.assertTrue(any(c.startswith("shell input text ") and "Ann%sLee" in c for c in self.calls()))
+    def test_typing_into_a_focused_password_field_is_refused(self):
+        open(os.environ["FAKE_DUMP"], "w").write(DUMP % "true")
+        with self.assertRaisesRegex(ad.NotVerified, "password"):
+            self.d.type_text("secret", self.d.ui_dump("s1"))
+        self.assertFalse(any("input text" in c for c in self.calls()))
+    def test_text_that_adb_cannot_type_is_not_verified(self):
+        with self.assertRaisesRegex(ad.NotVerified, "ASCII"): self.d.type_text("café")
+
+class Waiting(Base):
+    def test_wait_for_returns_when_the_text_shows(self):
+        self.assertTrue(self.d.wait_for("Save", timeout=3, poll=0))
+    def test_wait_for_times_out_as_not_verified(self):
+        with self.assertRaisesRegex(ad.NotVerified, "did not show"): self.d.wait_for("Done", timeout=0, poll=0)
+
+class Rotation(Base):
+    def test_rotation_is_restored_even_when_the_step_fails(self):
+        with self.assertRaises(RuntimeError):
+            self.d.with_rotation(lambda: (_ for _ in ()).throw(RuntimeError("boom")))
+        c = self.calls()
+        self.assertIn("shell settings put system user_rotation 1", c)
+        self.assertEqual(c[-2:], ["shell settings put system user_rotation 0", "shell settings put system accelerometer_rotation 1"])
+
+class Finder(unittest.TestCase):
+    def test_find_returns_none_for_no_match(self):
+        self.assertIsNone(ck.find_label(DUMP % "false", "Nope"))
+    def test_find_prefers_clickable_nodes(self):
+        self.assertEqual(ck.find_label(DUMP % "false", "Save"), (200, 240))
+
+if __name__ == "__main__": unittest.main()
