@@ -58,4 +58,12 @@ class Docs(unittest.TestCase):
             for l in open(os.path.join(REF, "..", "..", rel), encoding="utf-8"):
                 if l.startswith("| **Deep Drill**") or l.startswith("| Deep Drill |"): self.assertNotIn("200", l, rel)
 
+class NoGuideAsksForZoomInDeepDrill(unittest.TestCase):
+    def test_no_reference_or_skill_text_puts_zoom_in_deep_drill(self):
+        import glob, re
+        for f in glob.glob(os.path.join(REF, "*.md")) + glob.glob(os.path.join(REF, "references", "*.md")):
+            for m in re.finditer(r"(?i)deep drill[^.\n]{0,120}(200% zoom|zoom200|font200|200% text)", open(f, encoding="utf-8").read()):
+                self.assertIn("only when", m.group(0).lower() + " only when", f)  # the sentence may name it only to say it is opt-in
+                self.assertRegex(open(f, encoding="utf-8").read()[m.start(): m.end() + 160].lower(), r"only when|never part|opt-in|asked", f)
+
 if __name__ == "__main__": unittest.main()
