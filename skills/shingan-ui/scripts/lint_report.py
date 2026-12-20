@@ -302,6 +302,12 @@ def result_problems(folder, texts, card_bodies):
     for host in sorted({urlparse(u).netloc for u in re.findall(r"^otherhost (\S+)", net, re.M)}):  # the app talks to a server we did not allow: the user must see it
         if not re.search(r"^Other host %s: (ignored|checked), fine: \S" % re.escape(host), alltext, re.M):
             out.append("the app called another host, %s; write 'Other host %s: checked, fine: <reason>' in coverage.md, or a finding if it is a real server" % (host, host))
+    # a console error or a failed request is a clue; the report shows it as a card, or says why it does not matter
+    for label, key, found_by, pat in (("the page logged console errors", "Console errors", "console", r"^console error: (?!Failed to load resource)\S"),
+                                      ("a request failed", "Failed requests", "network", r"^response \d+ (?!\S*/favicon\.ico\b)\S")):
+        if re.search(pat, net, re.M) and not re.search(r"^%s: (ignored|checked), fine: \S" % key, alltext, re.M) \
+                and not any(re.search(r"\*\*found by:\*\*[^\n]*\b%s\b" % found_by, b.lower()) for b in card_bodies):
+            out.append("%s; write a card (Found by: %s) or the line '%s: ignored|checked, fine: <reason>' in coverage.md" % (label, found_by, key))
     files = [f for _, _, fs in os.walk(ev) for f in fs]
     if any("-checks-" in f for f in files):
         if not any(f.endswith("-states.json") for f in files) and not re.search(r"^Hover and focus: Not verified: \S", alltext, re.M):

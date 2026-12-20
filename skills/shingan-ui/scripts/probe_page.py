@@ -68,10 +68,10 @@ def host_ok(url, env=os.environ, allowed=()):
     named = {x.strip().lower() for x in env.get("SHINGAN_STAGING", "").split(",") if x.strip() and x.strip() != "1"}
     return h in named or h in allowed
 
-def summarize(path, width, controls, headings):
+def summarize(path, width, controls, headings, no_name):
     """One proof line per measured page, kept in actions.log when evidence files are pruned."""
     small = sum(1 for c in controls if c["w"] < 44 or c["h"] < 44)
-    bare = sum(1 for c in controls if not c["text"])
+    bare = len(no_name)  # the page check's list of controls with no accessible name; empty visible text is not the same
     levels = [h["level"] for h in headings]
     jump = next(("heading jump h%d to h%d" % (a, b) for a, b in zip(levels, levels[1:]) if b > a + 1), "headings ok")
     return "probe %s %dpx: %d small target%s, %d unlabeled control%s, %s" % (path, width, small, "" if small == 1 else "s", bare, "" if bare == 1 else "s", jump)
@@ -130,7 +130,7 @@ def capture(url, out, name, storage_state=None):
                 page.add_script_tag(path=PROBE)
                 data = page.evaluate(CHECKS_JS)
                 _dump(data, out, "%s-checks-%d.json" % (name, width)); _dump(data["probe"], out, "%s-dom-%d.json" % (name, width))
-                log_action(out, summarize(urlparse(url).path or "/", width, data["controls"], data["headings"]))
+                log_action(out, summarize(urlparse(url).path or "/", width, data["controls"], data["headings"], data["probe"]["noName"]))
                 if width == 1280:
                     _dump(data["headings"], out, "%s-headings.json" % name); _dump(data["controls"], out, "%s-controls.json" % name)
                     states = check_states(page); _dump(states, out, "%s-states.json" % name)
