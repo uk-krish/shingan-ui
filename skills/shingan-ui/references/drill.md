@@ -1,5 +1,7 @@
 # The deep drill: drive every task, stage by stage
 
+For an Android or Flutter app, read `drill-android.md` after this file; it maps the 12 checks to phone actions.
+
 A page check looks at one screen. A task has stages, and most stages have no address of their own: Map fields in an import only exists after a file was uploaded. This file says how to find every task in the app and drive each stage with no human in the loop. It applies to web and Android. Judging screens one by one is not enough; judge the journey.
 
 ## Settings

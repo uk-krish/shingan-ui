@@ -1,0 +1,33 @@
+# The deep drill on Android
+
+Read `drill.md` first. Everything there holds on Android too: tasks, stages, `workflows.md`, the 12 checks per stage, the log line `HH:MM:SS T-03 s2 <check> -> <what happened>`, `T-03 s2 skipped <check>: <reason>`, `final` and `delete` lines, `created-records.md`, rounds, and the lint. This file says only what differs.
+
+## Start of a run
+1. Intake from `capture-android.md`. The user must say, in words, that the installed build uses a staging or test backend. Without it, read the source only and touch no device.
+2. `run_state.py init shingan-ui <local|staging> "<scope>" <yes|no> android:<package id>`. Then record the sentence: `run_state.py answer shingan-ui backend_confirmed yes`.
+3. `d = Device.for_run("shingan-ui")` (script `scripts/android_device.py`). The device takes the staging permission from `run.json`, not from you. `d.connect()` first.
+4. Never type into a password field. `type_text(text, dump_path)` refuses it. If a task needs a login the build does not already hold, mark the stage `Blocked: needs a signed-in session`.
+
+## The 12 checks on a phone
+| Check | What to do on Android | Log name |
+|---|---|---|
+| measure | `ui_dump` and `screenshot`, then `touch_target` and `no_label` from `android_checks.py` | `measure` |
+| back-next | `back()`, look at the screen, then reach the stage again. Does the form keep its text? | `back-next` |
+| refresh | `restart(package, target)`: force-stop and open again. It never clears data. Is the draft kept or lost? | `refresh` or `restart` |
+| cancel | The Cancel button, system Back (`back()`), a tap outside a dialog, the close X | `cancel-button`, `system-back`, `click-outside`, `close-x` |
+| invalid | `type_text` with a bad value, then submit. Is the error shown and clear? | `invalid` |
+| empty-long | Submit empty. Type 300 characters. Does the text fit and wrap? | `empty-long` |
+| double-click | `double_tap` on the action. Only on a non-final button. | `double-click` or `double-tap` |
+| loading | `screenshot` at once after the action, then `wait_for`. Is there a loading sign and no dead screen? | `loading` |
+| keyboard | `key("TAB")` through the fields. `keyboard_shown()` after a tap in a field: does the keyboard cover the field or the Save button? | `keyboard` |
+| result | After the action, did the right thing change? Compare with the rule in `rules.md`. | `result` |
+| search-back | Type in a search field, open a result, `back()`. Is the search kept? | `search-back` |
+| resize | `with_rotation(fn)`: landscape for one screenshot. Phone and tablet sizes are in A4. | `resize` or `rotate` |
+
+## Rules that stay the same
+- A final button (Save, Send, Pay, Delete) is pressed only when the check-screen answers allow it, with a ledger row first. Log it as `final`. Inside a check, the press is also `final`.
+- All test data carries `SHINGAN-TEST-<run id>` and is listed in `created-records.md`.
+- `adb` can type ASCII only. For any other text, write `skipped <check>: adb types ASCII only`.
+- A Flutter screen may give no UI tree (`empty_tree_reason`). Then `tap_label` cannot find controls: tap by coordinates read from the screenshot, and write the label checks as `Not verified: no UI tree`.
+- Use no `pm clear`, no uninstall, no install, no change of other apps.
+- A skip needs a real reason that names this stage. `not verified here` is not a reason.

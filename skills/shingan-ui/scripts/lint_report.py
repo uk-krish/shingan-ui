@@ -137,9 +137,9 @@ def needs_problems(blocks):
     if any(loops(t, frozenset()) for t in needs): out.append("workflows.md: the needs: lines form a loop")
     return out
 
-CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refresh"],
-          "cancel": ["cancel-button", "escape", "click-outside", "close-x", "browser-back"], "invalid": ["invalid"], "empty-long": ["empty-long"],
-          "double-click": ["double-click"], "loading": ["loading"], "keyboard": ["keyboard"], "result": ["result"], "search-back": ["search-back"], "resize": ["resize"]}
+CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refresh", "restart"],  # restart: Android force-stop and relaunch
+          "cancel": ["cancel-button", "escape", "click-outside", "close-x", "browser-back", "system-back"], "invalid": ["invalid"], "empty-long": ["empty-long"],
+          "double-click": ["double-click", "double-tap"], "loading": ["loading"], "keyboard": ["keyboard"], "result": ["result"], "search-back": ["search-back"], "resize": ["resize", "rotate"]}
 
 DEPTHS = ("Basic", "Deep", "Deep Drill")
 BASIC_CHECKS = ("back-next", "refresh", "invalid", "result")
