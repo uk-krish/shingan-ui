@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.8.2-2563eb)
+![version](https://img.shields.io/badge/version-2.9.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -54,9 +54,9 @@ The skill captures the app once and then runs every check on that same evidence 
 | App type | Reads source code | Checks the running app | Full drive (every workflow to the end) |
 |---|:---:|:---:|:---:|
 | Web (React, Next.js, Vue, Svelte, Angular, plain HTML and others) | ✅ | ✅ in a browser | ✅ |
-| Android native (Kotlin, Java, Compose, XML) | ✅ catalog of 9 known bugs | ✅ over `adb` | ❌ (2.4 deep drill) |
-| Flutter (Android) | ✅ Dart rules F01 to F13 | ✅ over `adb` | ❌ (2.4 deep drill) |
-| React Native, Capacitor (Android) | ❌ no source rules yet | ✅ over `adb` | ❌ |
+| Android native (Kotlin, Java, Compose, XML) | ✅ catalog of 9 known bugs | ✅ over `adb` | ✅ over `adb` (2.9.0, not yet run on a real phone) |
+| Flutter (Android) | ✅ Dart rules F01 to F13 | ✅ over `adb` | ✅ over `adb` (2.9.0, not yet run on a real phone) |
+| React Native, Capacitor (Android) | ❌ no source rules yet | ✅ over `adb` | ✅ over `adb` (2.9.0, not yet run on a real phone) |
 | iOS (SwiftUI, UIKit and others) | ✅ guidelines only | ❌ not built yet | ❌ |
 
 You can run it on **source only**, the **running app only**, or **both** (best: the skill cross-checks code against what the screen shows). **Both is the default** when you give a URL and a source folder. A URL alone runs the live app only, and the report says `Code checks: skipped, no source folder given`.
@@ -137,6 +137,8 @@ Use the shingan-ui skill on the source in ./<folder>, source only.
 Use the shingan-ui skill on my Android app. Source: ./<folder>, package: <com.example.app>.
 Device over adb. The installed build uses a staging or test backend.
 ```
+
+The skill can also **drive** the app: tap, type, press Back, restart, rotate, and run the same 12 checks, depth words, rounds and lint as web. Sizes are 360, 411 and 800 dp. Deep Drill adds dark mode and 200% text. Flutter screens that expose no UI tree fall back to taps by screenshot, and label checks become Not verified. Details: `skills/shingan-ui/references/drill-android.md`.
 
 > [!WARNING]
 > On Android, the sentence **"the installed build uses a staging or test backend"** is required before the skill touches the device. Without it, the skill only reads the source.
@@ -344,7 +346,8 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
-| **2.8.2** | Real-run fixes, from a six-round run on a real app. The report must say `Checks skipped: S of T`, counted from the log. A Deep run without a `Charter:` line cannot skip more than a quarter of its checks or leave out the 375, 768 and 1280 probes. A Charter round is a focused replay, and the stop rule counts full rounds only. A finding that a round did not list is carried into the next replay until a round marks it Fixed. The lint runs under `python3 -I` |
+| **2.9.0** | Android and Flutter full drive. The device script can tap, type (never into a password field), press keys, swipe, restart the app, rotate, change the screen width in dp and wait for text. Android runs now get the same lint gates as web (checks per stage, skip count, final-button answers, ledger, rounds). `run.json` must hold `backend_confirmed: yes` (the staging sentence). New guide `drill-android.md`. Built and tested against a fake `adb` only: **not yet run on a real phone** |
+| 2.8.2 | Real-run fixes, from a six-round run on a real app. The report must say `Checks skipped: S of T`, counted from the log. A Deep run without a `Charter:` line cannot skip more than a quarter of its checks or leave out the 375, 768 and 1280 probes. A Charter round is a focused replay, and the stop rule counts full rounds only. A finding that a round did not list is carried into the next replay until a round marks it Fixed. The lint runs under `python3 -I` |
 | 2.8.1 | Drive fix-up, after a full stand-in drive on the test app. A console error or a failed request needs a card, or a line `Console errors: checked, fine: <reason>` (`Failed requests:` for requests). The log line `unlabeled control` no longer counts labeled inputs. `drill.md`: every press of a final button inside a check is logged as `final`, and says how to write the row for a Save that keeps no record |
 | 2.8.0 | Clear wording: three depth words (`Basic`, `Deep`, `Deep Drill`) replace fast and deep pass, and the lint checks the log against the word. `coverage.md` needs a `Browser can:` line. The plugin-folder rule warns and carries on. A red Delete is not a style fault. Banned words inside quotes are not flagged. Logs lose query strings and tokens. The cold-read check needs one answer per card. New result `Regressed`. The old report is kept in `history/`. The "bugs left" guess is gone |
 | 2.7.4 | Measure: `benchmark/` holds a small test app with 12 planted bugs the scripts can see, 4 only an agent can find, and 4 correct parts that look odd. `python3 benchmark/score.py` runs the scripted checks 3 times and writes `benchmark/results.md` (found N of M, false alarms, time). `--findings` scores an agent run |

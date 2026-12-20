@@ -21,7 +21,7 @@ shingan-ui/
 ```
 # Gap report: <app>
 Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <Basic | Deep | Deep Drill>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.8.2>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.9.0>
 Previous run: <date or none>
 Basic did not run: <the 8 checks a Basic run leaves out; write this line only for Basic>
 Deep Drill views: Not verified: <reason; write this line only when a Deep Drill could not show 1920px, dark and 200% zoom>

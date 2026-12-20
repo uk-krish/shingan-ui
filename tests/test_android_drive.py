@@ -12,7 +12,13 @@ FAKE = textwrap.dedent('''\
     open(os.environ["FAKE_LOG"], "a").write(" ".join(a) + "\\n")
     j = " ".join(a)
     if a[0] == "devices": print("List of devices attached\\nEMU1\\tdevice")
-    elif j == "shell wm size": print("Physical size: 1080x2400" + (os.environ.get("FAKE_OVERRIDE") or ""))
+    elif a[:3] == ["shell", "wm", "size"] and len(a) == 4:
+        st = os.environ["FAKE_LOG"] + ".size"
+        if a[3] == "reset" and os.path.exists(st): os.remove(st)
+        elif a[3] != "reset": open(st, "w").write(a[3])
+    elif j == "shell wm size":
+        st = os.environ["FAKE_LOG"] + ".size"
+        print("Physical size: 1080x2400" + (os.environ.get("FAKE_OVERRIDE") or ("\\nOverride size: " + open(st).read() if os.path.exists(st) else "")))
     elif j == "shell wm density": print("Physical density: 420")
     elif "uiautomator" in j: print(open(os.environ["FAKE_DUMP"]).read())
     elif "user_rotation" in j and "get" in j: print("0")
