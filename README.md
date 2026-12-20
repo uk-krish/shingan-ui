@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.10.0-2563eb)
+![version](https://img.shields.io/badge/version-2.11.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -346,7 +346,8 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
-| **2.10.0** | Three more kinds of testing, taken from a 34-item QA list and kept to what a UI and workflow tool can do safely. **Boundary values**: the `empty-long` check now also asks for each limit (minimum, maximum, one inside, one past), logged as `boundary`. **Test cases**: `scripts/cases.py` writes `test-cases.md`, one row per driven stage and check, with Ran, Skipped (with its reason) or Not run, read from the log. **Regression**: a finding that a round marked Fixed is replayed once more in the next round, and the lint accepts `Regressed` only for a finding an earlier round marked Fixed |
+| **2.11.0** | Android runtime and lifecycle. `Device.logcat_errors()` reads crash, ANR and dead-process lines (read-only, never clears the log), and the lint now refuses an Android run that did not read logcat or explain why. `home_and_return()` is the Home-then-back lifecycle check (log name `background`). `permissions()` lists requested and granted permissions without changing any. `readback` is an accepted name for the `result` check. A test now checks that the check names in `drill.md`, `drill-android.md` and the lint agree |
+| 2.10.0 | Three more kinds of testing, taken from a 34-item QA list and kept to what a UI and workflow tool can do safely. **Boundary values**: the `empty-long` check now also asks for each limit (minimum, maximum, one inside, one past), logged as `boundary`. **Test cases**: `scripts/cases.py` writes `test-cases.md`, one row per driven stage and check, with Ran, Skipped (with its reason) or Not run, read from the log. **Regression**: a finding that a round marked Fixed is replayed once more in the next round, and the lint accepts `Regressed` only for a finding an earlier round marked Fixed |
 | 2.9.0 | Android and Flutter full drive. The device script can tap, type (never into a password field), press keys, swipe, restart the app, rotate, change the screen width in dp and wait for text. Android runs now get the same lint gates as web (checks per stage, skip count, final-button answers, ledger, rounds). `run.json` must hold `backend_confirmed: yes` (the staging sentence). New guide `drill-android.md`. Built and tested against a fake `adb` only: **not yet run on a real phone** |
 | 2.8.2 | Real-run fixes, from a six-round run on a real app. The report must say `Checks skipped: S of T`, counted from the log. A Deep run without a `Charter:` line cannot skip more than a quarter of its checks or leave out the 375, 768 and 1280 probes. A Charter round is a focused replay, and the stop rule counts full rounds only. A finding that a round did not list is carried into the next replay until a round marks it Fixed. The lint runs under `python3 -I` |
 | 2.8.1 | Drive fix-up, after a full stand-in drive on the test app. A console error or a failed request needs a card, or a line `Console errors: checked, fine: <reason>` (`Failed requests:` for requests). The log line `unlabeled control` no longer counts labeled inputs. `drill.md`: every press of a final button inside a check is logged as `final`, and says how to write the row for a Save that keeps no record |

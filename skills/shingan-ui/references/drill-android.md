@@ -13,16 +13,20 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 |---|---|---|
 | measure | `ui_dump` and `screenshot`, then `touch_target` and `no_label` from `android_checks.py` | `measure` |
 | back-next | `back()`, look at the screen, then reach the stage again. Does the form keep its text? | `back-next` |
-| refresh | `restart(package, target)`: force-stop and open again. It never clears data. Is the draft kept or lost? | `refresh` or `restart` |
+| refresh | `restart(package, target)`: force-stop and open again. It never clears data. Is the draft kept or lost? Also `home_and_return(package)`: Home, wait, bring the app back. Is the screen and the typed text still there? | `refresh`, `restart` or `background` |
 | cancel | The Cancel button, system Back (`back()`), a tap outside a dialog, the close X | `cancel-button`, `system-back`, `click-outside`, `close-x` |
 | invalid | `type_text` with a bad value, then submit. Is the error shown and clear? | `invalid` |
 | empty-long | Submit empty. Type 300 characters. Does the text fit and wrap? Then the limits: the minimum and maximum value or length, one step inside each and one past each. Is a value past the limit refused with a message that names it? | `empty-long`, `boundary` |
 | double-click | `double_tap` on the action. Only on a non-final button. | `double-click` or `double-tap` |
 | loading | `screenshot` at once after the action, then `wait_for`. Is there a loading sign and no dead screen? | `loading` |
 | keyboard | `key("TAB")` through the fields. `keyboard_shown()` after a tap in a field: does the keyboard cover the field or the Save button? | `keyboard` |
-| result | After the action, did the right thing change? Compare with the rule in `rules.md`. | `result` |
+| result | After the action, did the right thing change? Compare with the rule in `rules.md`. After a Save, open the record again and compare every field you entered (read it back). | `result` or `readback` |
 | search-back | Type in a search field, open a result, `back()`. Is the search kept? | `search-back` |
 | resize | `with_rotation(fn)`: landscape for one screenshot. Phone and tablet sizes are in A4. | `resize` or `rotate` |
+
+## Runtime errors and permissions (read-only)
+- At the end of each task and at the end of the run, call `d.logcat_errors("<package>")`. It reads the error lines since `connect()` that show a crash, an ANR or a dead process, and logs `logcat N error lines`. It never clears the log. If it shows errors, write a card with `Found by: logcat`, or the line `Logcat: ignored|checked, fine: <reason>` in `coverage.md`. If the phone gives no logcat, write `Logcat: Not verified: <reason>`. The lint refuses an Android run with none of these.
+- `d.permissions("<package>")` lists the permissions the app asks for and which runtime ones are granted. It changes nothing. Put the result in `environment.md`. Testing a denied permission is not done: it would change the phone.
 
 ## Rules that stay the same
 - A final button (Save, Send, Pay, Delete) is pressed only when the check-screen answers allow it, with a ledger row first. Log it as `final`. Inside a check, the press is also `final`.

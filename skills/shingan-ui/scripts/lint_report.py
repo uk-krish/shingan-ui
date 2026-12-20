@@ -137,9 +137,9 @@ def needs_problems(blocks):
     if any(loops(t, frozenset()) for t in needs): out.append("workflows.md: the needs: lines form a loop")
     return out
 
-CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refresh", "restart"],  # restart: Android force-stop and relaunch
+CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refresh", "restart", "background"],  # restart: Android force-stop and relaunch
           "cancel": ["cancel-button", "escape", "click-outside", "close-x", "browser-back", "system-back"], "invalid": ["invalid"], "empty-long": ["empty-long", "boundary"],
-          "double-click": ["double-click", "double-tap"], "loading": ["loading"], "keyboard": ["keyboard"], "result": ["result"], "search-back": ["search-back"], "resize": ["resize", "rotate"]}
+          "double-click": ["double-click", "double-tap"], "loading": ["loading"], "keyboard": ["keyboard"], "result": ["result", "readback"], "search-back": ["search-back"], "resize": ["resize", "rotate"]}
 
 DEPTHS = ("Basic", "Deep", "Deep Drill")
 BASIC_CHECKS = ("back-next", "refresh", "invalid", "result")
@@ -307,6 +307,17 @@ def replay_problems(folder, run, report_text, card_ids=(), csv_ids=()):
             if gid not in card_ids: out.append("report.md: earlier finding %s is %s but has no card; keep its ID and write the card" % (gid, res))
             if gid not in csv_ids: out.append("findings.csv: earlier finding %s is %s but has no row" % (gid, res))
     return out
+
+def logcat_problems(folder, texts, card_bodies):
+    """Android: the run must read logcat (a `logcat N error lines` line), or say why not. Crash, ANR and dead-process lines need a card or a reason."""
+    log, alltext = _logs(folder), "\n".join(t or "" for t in texts)
+    if re.search(r"^Logcat: Not verified: \S", alltext, re.M): return []
+    if not re.search(r"\blogcat \d+ error lines\b", log):
+        return ["no logcat line in actions.log; call Device.logcat_errors() at the end of the drive, or write 'Logcat: Not verified: <reason>' in coverage.md"]
+    if re.search(r"\blogcat error: \S", log) and not re.search(r"^Logcat: (ignored|checked), fine: \S", alltext, re.M) \
+            and not any(re.search(r"\*\*found by:\*\*[^\n]*\blogcat\b", b.lower()) for b in card_bodies):
+        return ["logcat showed errors (a crash, an ANR or a dead process); write a card (Found by: logcat) or the line 'Logcat: ignored|checked, fine: <reason>' in coverage.md"]
+    return []
 
 RESULT_KEYS = ["style_mismatches", "near_colors", "scale", "failed_fonts", "leftovers", "broken_images", "stretched_images", "capitalization",
                "synonyms", "date_formats", "money_formats", "hover_gaps", "no_focus", "dead_links"]
@@ -484,6 +495,7 @@ def lint(folder):
         problems += replay_problems(folder, run, rtext, {c[0] for c in card_list}, csv_ids)
         problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         problems += round_problems(folder, rtext)
+        if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         if web: problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")
