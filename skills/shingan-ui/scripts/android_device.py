@@ -176,6 +176,20 @@ class Device:
             if time.monotonic() >= end: raise NotVerified("%r did not show within %s seconds" % (text, timeout))
             time.sleep(poll)
 
+    def double_tap(self, x, y, label=""):
+        self.tap(x, y, label); self.tap(x, y, label)
+
+    def keyboard_shown(self):
+        self._need_staging()
+        return "mInputShown=true" in self._run(["shell", "dumpsys", "input_method"])
+
+    def restart(self, package, target):
+        """The Android 'refresh': force-stop the app, then open `target` again. Never clears app data."""
+        self._need_staging()
+        if not re.fullmatch(r"[\w.]+", package): raise NotVerified("not a package name: %r" % package)
+        self._run(["shell", "am", "force-stop", package])
+        self.start(target, package=package)
+
     def with_rotation(self, fn):
         """Landscape for fn, then back to the original auto-rotate and rotation, even when fn fails."""
         self._need_staging()
