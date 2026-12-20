@@ -50,3 +50,16 @@ def empty_tree_reason(dump_xml):
         if n.get("class", "").rsplit(".", 1)[-1] in ("FlutterView", "FlutterSurfaceView", "FlutterTextureView", "FlutterImageView") and not any(x.get("clickable") == "true" for x in n.iter("node")):
             return "Flutter view exposes no clickable nodes in the accessibility tree; touch target and label checks not verified for the Flutter part of this screen (use the source scan F04 and F06)"
     return None
+
+
+def find_label(dump_xml, label):
+    """Centre (x, y) of the first node whose text or content-desc equals label (clickable nodes first), or None."""
+    hits = []
+    for n in re.findall(r"<node\b[^>]*>", dump_xml):
+        t = re.search(r'\btext="([^"]*)"', n); c = re.search(r'content-desc="([^"]*)"', n)
+        if label in ((t.group(1) if t else ""), (c.group(1) if c else "")):
+            b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+            if b: hits.append(('clickable="true"' in n, tuple(map(int, b.groups()))))
+    if not hits: return None
+    x1, y1, x2, y2 = sorted(hits, key=lambda h: not h[0])[0][1]
+    return (x1 + x2) // 2, (y1 + y2) // 2

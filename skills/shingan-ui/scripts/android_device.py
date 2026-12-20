@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""adb wrapper for shingan-ui. Read-only: screenshots, UI tree, dark theme, font scale, and a press-and-hold that is always cancelled.
+"""adb wrapper for shingan-ui: screenshots, UI tree, dark theme, font scale, rotation, a press-and-hold that is always cancelled,
+and the drive actions tap, type_text, key, back, swipe and wait_for (staging only; every one is logged).
 Every adb call is appended to <out>/actions.log. System settings it changes are restored even when a step fails.
 App-touching commands (screenshot, ui_dump, press_hold) need staging_confirmed=True: the user said in words that the
 installed build uses a staging or test backend."""
 import os, re, shlex, subprocess, time
+import android_checks as ck
 
 class NotVerified(Exception):
     """A live check could not run; the message is the reason to write in coverage.md."""
@@ -117,3 +119,64 @@ class Device:
         try: data = self._run(["exec-out", "sh", "-c", shlex.quote(chain)], binary=True)
         finally: self._run(["shell", "input", "motionevent", "CANCEL", str(x), str(y)])
         return self._save_png(name, data)
+
+    # ---- drive actions (A1). All need the staging sentence and are logged to actions.log. ----
+    KEYS = {"BACK", "ENTER", "TAB", "DEL", "DPAD_DOWN", "DPAD_UP", "DPAD_LEFT", "DPAD_RIGHT", "MENU", "SEARCH"}
+
+    def tap(self, x, y, label=""):
+        self._need_staging()
+        self.log("tap %d %d %s" % (x, y, label))
+        self._run(["shell", "input", "tap", str(int(x)), str(int(y))])
+        time.sleep(0.5)
+
+    def tap_label(self, label, dump_path):
+        """Tap the control whose text or content-desc is `label` in a dump made by ui_dump."""
+        pos = ck.find_label(open(dump_path, encoding="utf-8").read(), label)
+        if not pos: raise NotVerified("no control labelled %r in the UI tree" % label)
+        self.tap(pos[0], pos[1], label)
+
+    def key(self, name):
+        self._need_staging()
+        if name not in self.KEYS: raise NotVerified("key %r is not allowed (use one of %s)" % (name, ", ".join(sorted(self.KEYS))))
+        self.log("key " + name)
+        self._run(["shell", "input", "keyevent", "KEYCODE_" + name])
+        time.sleep(0.4)
+
+    def back(self): self.key("BACK")
+
+    def swipe(self, x1, y1, x2, y2, ms=300):
+        self._need_staging()
+        self.log("swipe %d %d %d %d" % (x1, y1, x2, y2))
+        self._run(["shell", "input", "swipe"] + [str(int(v)) for v in (x1, y1, x2, y2, ms)])
+        time.sleep(0.5)
+
+    def type_text(self, text, dump_path=None):
+        """Type into the focused field. Refuses a focused password field (when the latest dump is given) and non-ASCII text."""
+        self._need_staging()
+        if not text.isascii(): raise NotVerified("adb can type ASCII only; %r was not typed" % text[:20])
+        if dump_path and re.search(r'<node\b[^>]*password="true"[^>]*focused="true"|<node\b[^>]*focused="true"[^>]*password="true"', open(dump_path, encoding="utf-8").read()):
+            raise NotVerified("the focused field is a password field; the skill never types passwords")
+        self.log("type %d characters" % len(text))
+        self._run(["shell", "input", "text", shlex.quote(text.replace(" ", "%s"))])
+
+    def wait_for(self, text, timeout=10, poll=1.0):
+        """Poll the UI tree until some node shows `text`; Not verified on timeout."""
+        end = time.monotonic() + timeout
+        while True:
+            xml = open(self.ui_dump("wait"), encoding="utf-8").read()
+            if ck.find_label(xml, text) or ('text="%s"' % text) in xml: return True
+            if time.monotonic() >= end: raise NotVerified("%r did not show within %s seconds" % (text, timeout))
+            time.sleep(poll)
+
+    def with_rotation(self, fn):
+        """Landscape for fn, then back to the original auto-rotate and rotation, even when fn fails."""
+        self._need_staging()
+        auto = self._run(["shell", "settings", "get", "system", "accelerometer_rotation"]).strip() or "1"
+        rot = self._run(["shell", "settings", "get", "system", "user_rotation"]).strip()
+        rot = rot if rot.isdigit() else "0"
+        self._run(["shell", "settings", "put", "system", "accelerometer_rotation", "0"])
+        self._run(["shell", "settings", "put", "system", "user_rotation", "1"])
+        try: return fn()
+        finally:
+            self._restore(["shell", "settings", "put", "system", "user_rotation", rot], "rotation (%s)" % rot)
+            self._restore(["shell", "settings", "put", "system", "accelerometer_rotation", auto], "auto-rotate (%s)" % auto)
