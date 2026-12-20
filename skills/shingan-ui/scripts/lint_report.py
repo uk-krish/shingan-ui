@@ -2,6 +2,7 @@
 """Lint a shingan-ui report folder. Exit 0 if clean, 1 with a list of problems."""
 import csv, json, os, re, sys
 from urllib.parse import urlparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I hides this folder; ledger.py and run_state.py live here
 
 LABELS = ["Problem", "Impact", "Where", "Steps to verify", "Expected", "Actual", "Fix idea", "Done when", "Status", "Evidence", "Source", "Environment", "Found by"]
 READER_FIELDS = ["Problem", "Impact", "Steps to verify", "Expected", "Actual", "Fix idea", "Done when"]
@@ -143,15 +144,21 @@ CHECKS = {"measure": ["measure"], "back-next": ["back-next"], "refresh": ["refre
 DEPTHS = ("Basic", "Deep", "Deep Drill")
 BASIC_CHECKS = ("back-next", "refresh", "invalid", "result")
 
+def check_state(log, tid, num, name):
+    """'ran', 'skipped' (with a reason) or 'missing' for one drill check on one stage."""
+    aliases = CHECKS[name]
+    if any(re.search(r"(?<![\w-])%s s%s %s\b" % (re.escape(tid), num, re.escape(a)), log) for a in aliases): return "ran"
+    if any(re.search(r"(?<![\w-])%s s%s skipped %s: \S" % (re.escape(tid), num, re.escape(a)), log) for a in aliases + [name]): return "skipped"
+    return "missing"
+
 def missing_checks(log, tid, num, names=None):
     """Drill checks with no log line for this stage. `<task> s<N> skipped <check>: <reason>` counts as an answer."""
-    miss = []
-    for name, aliases in CHECKS.items():
-        if names and name not in names: continue
-        ran = any(re.search(r"(?<![\w-])%s s%s %s\b" % (re.escape(tid), num, re.escape(a)), log) for a in aliases)
-        skipped = any(re.search(r"(?<![\w-])%s s%s skipped %s: \S" % (re.escape(tid), num, re.escape(a)), log) for a in aliases + [name])
-        if not ran and not skipped: miss.append(name)
-    return miss
+    return [n for n in CHECKS if (not names or n in names) and check_state(log, tid, num, n) == "missing"]
+
+def skip_counts(log, driven, names=None):
+    """(skipped, slots) over the Driven stages: a slot is one check on one stage."""
+    st = [check_state(log, t, n, c) for t, n in driven for c in CHECKS if not names or c in names]
+    return st.count("skipped"), len(st)
 
 STOP_REASONS = ["database not confirmed disposable", "staging data not allowed", "would notify a real person", "stop-before", "not a record this run created"]
 WEB_EXTRA = {"Not started", "Not applicable (stopped earlier)"}
@@ -221,12 +228,14 @@ def gate_problems(folder, wf_text, run):
         out.append("report.md: a Basic run needs the line 'Basic did not run: <checks>' naming the %d checks it left out" % (len(CHECKS) - len(BASIC_CHECKS)))
     if depth == "Deep Drill" and not (all(x in log for x in ("at 1920px", " dark", "zoom200")) or re.search(r"^Deep Drill views: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
         out.append("report.md: Deep Drill needs views at 1920px, dark and 200% zoom in actions.log, or the line 'Deep Drill views: Not verified: <reason>'")
+    driven = []
     for tid, stages in _tasks(wf_text):
         stop_at = None
         for i, (cell, st) in enumerate(stages):
             where = "workflows.md %s: stage '%s'" % (tid, cell)
             num = re.match(r"(\d+)\b", cell)
             if not num: out.append(where + " has no number"); continue
+            if st == "Driven": driven.append((tid, num.group(1)))
             if stop_at is not None and st != "Not applicable (stopped earlier)":
                 out.append(where + " comes after a stop; mark it 'Not applicable (stopped earlier)'"); continue
             if st == "Not applicable (stopped earlier)":
@@ -247,6 +256,16 @@ def gate_problems(folder, wf_text, run):
     if os.path.exists(rp):
         if "Driven to the end: %d of %d tasks" % (n, m) not in rep:
             out.append("report.md: completion line must read 'Driven to the end: %d of %d tasks'" % (n, m))
+        charter = re.search(r"^Charter: \S", rep, re.M)
+        sk, slots = skip_counts(log, driven, names)
+        got = re.search(r"^Checks skipped: (\d+) of (\d+)\b", rep, re.M)
+        if driven and (not got or (int(got.group(1)), int(got.group(2))) != (sk, slots)):
+            out.append("report.md: add the line 'Checks skipped: %d of %d' (counted from actions.log; a skipped check is one logged as 'skipped <check>: <reason>')" % (sk, slots))
+        if driven and depth in ("Deep", "Deep Drill") and not charter and slots and sk / slots > 0.25:
+            out.append("report.md: %s skipped %d of %d checks; a %s run runs most of them. Drive the checks, use Basic, or name one task with a Charter line" % (depth, sk, slots, depth))
+        if depth in ("Deep", "Deep Drill") and not charter and driven and not (all(re.search(r"\bprobe \S+ %dpx\b" % w, log) for w in (375, 768, 1280))
+                                                                              or re.search(r"^Sizes: Not verified: \S", rep + (_read(os.path.join(folder, "coverage.md")) or ""), re.M)):
+            out.append("report.md: Deep needs probe lines at 375, 768 and 1280 in actions.log, or the line 'Sizes: Not verified: <reason>' (a Charter run is exempt)")
         k = sum(1 for _, sts in _tasks(wf_text) if any(st.startswith("Stopped by rule") for _, st in sts))
         if not re.search(r"^Stopped before the final button: %d\b" % k, rep, re.M):
             out.append("report.md: completion line must be followed by 'Stopped before the final button: %d'" % k)
