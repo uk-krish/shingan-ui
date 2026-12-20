@@ -31,6 +31,13 @@ class Compare(unittest.TestCase):
         m = [x for x in cs.compare(self.root)["style_mismatches"] if (x["role"], x["prop"]) == ("h1", "fontSize")]
         self.assertEqual(m[0]["majority"], "24px"); self.assertEqual(m[0]["odd"], [{"value": "20px", "screens": ["main/s4"]}])
 
+    def test_a_difference_that_shows_only_at_375_is_found(self):
+        for i in range(4):
+            self.put("s%d" % i, checks([style("h1", fontSize="24px")]))
+            self.put("s%d" % i, checks([style("h1", fontSize="14px" if i == 3 else "20px")]), width=375)
+        m = cs.compare(self.root)["style_mismatches"]
+        self.assertEqual([(x["prop"], x.get("width"), x["odd"][0]["screens"]) for x in m], [("fontSize", 375, ["main/s3"])])
+
     def test_odd_one_out_with_exactly_three_screens(self):
         for i in range(3): self.put("s%d" % i, checks([style("h1", fontSize="20px" if i == 2 else "24px")]))
         self.assertTrue(any(m["prop"] == "fontSize" for m in cs.compare(self.root)["style_mismatches"]))

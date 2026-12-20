@@ -3,7 +3,7 @@
 Usage: python3 scripts/compare_styles.py shingan-ui/
 Reads evidence/<module>/<screen>-checks-<width>.json (from page-checks.js), <screen>-states.json and
 <screen>-console-network.log. Writes evidence/consistency.json and prints one plain line per result.
-Style comparison uses the 1280 views; leftovers and images use every width."""
+Style comparison uses the 1280 and 375 views; layout, leftovers and images use every width."""
 import glob, json, os, re, sys
 from collections import Counter, defaultdict
 
@@ -34,10 +34,10 @@ def _screens(root, skipped=None):
 def _sid(path, suffix):
     return "%s/%s" % (os.path.basename(os.path.dirname(path)), os.path.basename(path)[:-len(suffix)])
 
-def style_mismatches(screens):
+def style_mismatches(screens, width=1280):
     per = defaultdict(dict)  # (role, prop) -> {screen: most common value on that screen}
     for sid, views in screens.items():
-        rows = [r for r in (views.get(1280) or {}).get("styles", []) if not (r["role"] == "button" and DESTRUCTIVE.search(r.get("text", "")))]
+        rows = [r for r in (views.get(width) or {}).get("styles", []) if not (r["role"] == "button" and DESTRUCTIVE.search(r.get("text", "")))]
         for role in {s["role"] for s in rows}:
             for prop in PROPS | SIZED.get(role, set()):
                 vals = [str(s[prop]) for s in rows if s["role"] == role and prop in s]
@@ -53,6 +53,20 @@ def style_mismatches(screens):
         odd = [o for o in odd if len(o["screens"]) == 1 or len(o["screens"]) / n <= ODD]
         if odd: out.append({"role": role, "prop": prop, "majority": major, "majority_screens": cnt, "odd": odd})
     return out
+
+LAYOUT = (("cutOff", "cut_off"), ("brokenWords", "broken_words"), ("duplicateTitles", "duplicate_titles"), ("overlaps", "overlaps"))
+
+def layout(screens):
+    """Text cut off, broken in the middle of a word, shown as a title twice or drawn over other text, over every width of every screen."""
+    seen = {}
+    for sid, views in sorted(screens.items()):
+        for w, data in sorted(views.items()):
+            for src, key in LAYOUT:
+                for it in (data.get("layout") or {}).get(src, []):
+                    e = seen.setdefault((key, it["text"], it.get("why", it.get("other", ""))), dict(it, screens=[], widths=[]))
+                    if sid not in e["screens"]: e["screens"].append(sid)
+                    if w not in e["widths"]: e["widths"].append(w)
+    return {key: [v for (k, *_), v in seen.items() if k == key] for _, key in LAYOUT}
 
 def scale(screens):
     """Too many type sizes, families or weights over all screens, and sizes 1px apart that are both used on 3+ screens."""
@@ -157,6 +171,11 @@ def dead_links(root):
                 if sid not in e["screens"]: e["screens"].append(sid)
     return list(seen.values())
 
+def style_all(sc):
+    """Style differences at 1280, plus those that show only at 375 (a difference seen at both widths is listed once)."""
+    wide = style_mismatches(sc); same = {(m["role"], m["prop"], json.dumps(m["odd"], sort_keys=True)) for m in wide}
+    return wide + [dict(m, width=375) for m in style_mismatches(sc, 375) if (m["role"], m["prop"], json.dumps(m["odd"], sort_keys=True)) not in same]
+
 def compare(root):
     skipped = []; sc = _screens(root, skipped)
     hover, focus = states(root)
@@ -165,8 +184,9 @@ def compare(root):
         "screens": len(sc),
         "skipped_views": sorted(skipped),
         "has_1280": any(1280 in v for v in sc.values()),
-        "style_mismatches": style_mismatches(sc),
+        "style_mismatches": style_all(sc),
         "near_colors": near_colors(sc),
+        **layout(sc),
         "scale": scale(sc),
         "failed_fonts": [{"family": i["family"], "screens": i["screens"]} for i in _collect(sc, lambda d: [{"family": f} for f in d.get("fonts", {}).get("failed", [])], lambda i: i["family"])],
         "leftovers": lefts,
@@ -182,9 +202,14 @@ def compare(root):
     }
 
 def lines(r):
-    out = ["%s %s: %s on %d screens; %s" % (m["role"], m["prop"], m["majority"], m["majority_screens"],
+    out = ["%s%s %s: %s on %d screens; %s" % (("(at 375 px) " if m.get("width") == 375 else ""), m["role"], m["prop"], m["majority"], m["majority_screens"],
            "; ".join("%s on %s" % (o["value"], ", ".join(o["screens"])) for o in m["odd"])) for m in r["style_mismatches"]]
     out += ["near-duplicate colours: %s and %s" % tuple(p) for p in r["near_colors"]]
+    at = lambda x: "%s at %s px" % (", ".join(x["screens"]), ", ".join(str(w) for w in x["widths"]))
+    out += ["text cut off: '%s' (%s) on %s" % (x["text"], x["why"], at(x)) for x in r["cut_off"]]
+    out += ["word broken in the middle: '%s' on %s" % (x["text"], at(x)) for x in r["broken_words"]]
+    out += ["the same title twice: '%s' (%s) on %s" % (x["text"], x["where"], at(x)) for x in r["duplicate_titles"]]
+    out += ["text drawn over text: '%s' and '%s' on %s" % (x["text"], x["other"], at(x)) for x in r["overlaps"]]
     out += ["too many %s: %d (limit %d): %s" % (x["kind"], x["count"], x["limit"], ", ".join(x["values"])) if x["limit"] else
             "type sizes 1px apart, both used on 3+ screens: %s" % ", ".join(x["values"]) for x in r["scale"]]
     out += ["font failed to load: %s on %s" % (f["family"], ", ".join(f["screens"])) for f in r["failed_fonts"]]

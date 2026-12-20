@@ -258,7 +258,10 @@ class Device:
         fn = "%s-%ddp" % (re.sub(r"[^\w.-]+", "-", name).strip("-") or "screen", dp)  # a route like /patients/new is not a file name
         self.screenshot(fn); xml = open(self.ui_dump(fn), encoding="utf-8").read()
         small, nolabel = ck.touch_target(xml, self.density()), ck.no_label(xml)
-        self.log("probe %s %ddp: %d small targets, %d unlabeled controls" % (name, dp, len(small), len(nolabel)))
+        lay = ck.layout(xml, w, self._size()[1])
+        extra = "".join(", %d %s" % (len(lay[k]), s) for k, s in (("cut_off", "cut-off"), ("double_titles", "double titles")) if lay[k])
+        self.log("probe %s %ddp: %d small targets, %d unlabeled controls%s" % (name, dp, len(small), len(nolabel), extra))
+        self.layout_hits = lay
         return small, nolabel
 
     def with_rotation(self, fn):

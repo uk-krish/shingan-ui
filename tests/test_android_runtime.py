@@ -71,6 +71,21 @@ class LogcatGate(unittest.TestCase):
             self.assertEqual(lint_report.logcat_problems(d, ["x"], ["**Found by:** logcat, workflow pass"]), [])
             self.assertTrue(lint_report.logcat_problems(d, ["x"], ["**Found by:** workflow pass"]))
 
+class LayoutGate(unittest.TestCase):
+    BAD = ALOG.replace("0 small targets, 0 unlabeled controls", "0 small targets, 0 unlabeled controls, 2 cut-off, 1 double titles", 1)
+    def test_cut_off_text_or_a_double_title_needs_a_card_or_a_reason(self):
+        self.assertIn("a probe line counts cut-off text", lint(self.BAD, **OK))
+    def test_a_reason_line_is_enough(self):
+        rep = helpers.DEFAULTS["report.md"].replace("Stopped before", "Layout: checked, fine: the chip row is meant to scroll\nStopped before")
+        self.assertNotIn("a probe line counts cut-off text", lint(self.BAD, **dict(OK, **{"report.md": rep})))
+    def test_a_found_by_layout_card_counts(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "evidence", "m")); open(os.path.join(d, "evidence", "m", "actions.log"), "w").write("10:00:03 probe a 360dp: 0 small targets, 0 unlabeled controls, 1 cut-off\n")
+            self.assertEqual(lint_report.layout_problems(d, ["x"], ["**Found by:** layout, workflow pass"]), [])
+            self.assertTrue(lint_report.layout_problems(d, ["x"], ["**Found by:** workflow pass"]))
+    def test_a_clean_probe_needs_nothing(self):
+        self.assertNotIn("cut-off", lint(**OK))
+
 class Names(unittest.TestCase):
     def test_background_and_readback_are_accepted_names(self):
         log = re.sub(r"( T-\d+ s\d+ )refresh\b", r"\1background", ALOG); log = re.sub(r"( T-\d+ s\d+ )result\b", r"\1readback", log)

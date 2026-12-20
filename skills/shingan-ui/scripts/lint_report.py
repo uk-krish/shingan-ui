@@ -283,7 +283,8 @@ def consistency_problems(folder):
     if have:
         return [] if os.path.exists(os.path.join(folder, "evidence", "consistency.json")) else ["evidence has style data (*-checks-*.json) but no evidence/consistency.json; run scripts/compare_styles.py shingan-ui/"]
     cov = _read(os.path.join(folder, "coverage.md"))
-    return [] if re.search(r"^Consistency: Not verified: \S", cov or "", re.M) else ["no style data was captured; run scripts/page-checks.js on every screen, or write 'Consistency: Not verified: <reason>' in coverage.md"]
+    if re.search(r"^Consistency: Not verified: \S", cov or "", re.M): return weak_not_verified(cov, cov, "Consistency")
+    return ["no style data was captured; run scripts/page-checks.js on every screen, or write 'Consistency: Not verified: <reason>' in coverage.md"]
 
 REPLAY_ROW = re.compile(r"^\|\s*(G-\d+)\s*\|[^|]*\|\s*([^|]+?)\s*\|\s*$", re.M)
 
@@ -323,8 +324,22 @@ def logcat_problems(folder, texts, card_bodies):
         return ["logcat showed errors (a crash, an ANR or a dead process); write a card (Found by: logcat) or the line 'Logcat: ignored|checked, fine: <reason>' in coverage.md"]
     return []
 
+def layout_problems(folder, texts, card_bodies):
+    """Android: a probe line that counts cut-off text or double titles needs a card (Found by: layout) or a reason line."""
+    if not re.search(r"\bprobe .*: .*\b[1-9]\d* (cut-off|double titles)", _logs(folder)): return []
+    if re.search(r"^Layout: (ignored|checked), fine: \S", "\n".join(t or "" for t in texts), re.M) or any(re.search(r"\*\*found by:\*\*[^\n]*\blayout\b", b.lower()) for b in card_bodies): return []
+    return ["a probe line counts cut-off text or double titles; write a card (Found by: layout) or the line 'Layout: ignored|checked, fine: <reason>' in coverage.md"]
+
 RESULT_KEYS = ["style_mismatches", "near_colors", "scale", "failed_fonts", "leftovers", "broken_images", "stretched_images", "capitalization",
-               "synonyms", "date_formats", "money_formats", "hover_gaps", "no_focus", "dead_links"]
+               "synonyms", "date_formats", "money_formats", "hover_gaps", "no_focus", "dead_links",
+               "cut_off", "broken_words", "duplicate_titles", "overlaps"]
+
+def weak_not_verified(cov, alltext, name):
+    """'<name>: Not verified' is refused when the 'Browser can:' line says the browser can run scripts or read the page."""
+    can = (re.search(r"^Browser can: ([^\n]*)", cov or "", re.M) or [0, ""])[1].split("cannot:")[0].lower()
+    if re.search(r"^%s: Not verified: \S" % name, alltext, re.M) and re.search(r"javascript|\bjs\b|evaluate|\bdom\b|inspect|run scripts?|page-checks", can):
+        return ["coverage.md: the 'Browser can:' line says the browser can run scripts or read the page, so '%s: Not verified' is not accepted; run page-checks.js / probe_page.py (Browser can run scripts)" % name]
+    return []
 
 def result_problems(folder, texts, card_bodies):
     """Every non-empty consistency.json result needs a card, or a line 'Consistency <result>: ignored|checked, fine: <reason>'.
@@ -351,8 +366,9 @@ def result_problems(folder, texts, card_bodies):
             out.append("%s; write a card (Found by: %s) or the line '%s: ignored|checked, fine: <reason>' in coverage.md" % (label, found_by, key))
     files = [f for _, _, fs in os.walk(ev) for f in fs]
     if any("-checks-" in f for f in files):
-        if not any(f.endswith("-states.json") for f in files) and not re.search(r"^Hover and focus: Not verified: \S", alltext, re.M):
-            out.append("no hover and focus data; run probe_page.py or write 'Hover and focus: Not verified: <reason>'")
+        if not any(f.endswith("-states.json") for f in files):
+            if not re.search(r"^Hover and focus: Not verified: \S", alltext, re.M): out.append("no hover and focus data; run probe_page.py or write 'Hover and focus: Not verified: <reason>'")
+            else: out += weak_not_verified(_read(os.path.join(folder, "coverage.md")), alltext, "Hover and focus")
         if not re.search(r"\blinks \S+: \d+ same-host links checked", _logs(folder)) and not re.search(r"^Dead links: Not verified: \S", alltext, re.M):
             out.append("no dead-link check logged; run probe_page.py or write 'Dead links: Not verified: <reason>'")
     return out
@@ -499,7 +515,7 @@ def lint(folder):
         problems += replay_problems(folder, run, rtext, {c[0] for c in card_list}, csv_ids)
         problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         problems += round_problems(folder, rtext)
-        if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
+        if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list]) + layout_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         if web: problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")
