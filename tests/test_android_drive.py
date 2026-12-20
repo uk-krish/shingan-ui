@@ -19,6 +19,9 @@ FAKE = textwrap.dedent('''\
     elif j == "shell wm size":
         st = os.environ["FAKE_LOG"] + ".size"
         print("Physical size: 1080x2400" + (os.environ.get("FAKE_OVERRIDE") or ("\\nOverride size: " + open(st).read() if os.path.exists(st) else "")))
+    elif j == "shell date +%m-%d\\ %H:%M:%S.000": print("12-20 10:00:00.000")
+    elif a[0] == "logcat": print(open(os.environ["FAKE_LOGCAT"]).read() if os.environ.get("FAKE_LOGCAT") else "")
+    elif a[:3] == ["shell", "dumpsys", "package"]: print(open(os.environ["FAKE_PKG"]).read())
     elif j == "shell wm density": print("Physical density: 420")
     elif "uiautomator" in j: print(open(os.environ["FAKE_DUMP"]).read())
     elif "user_rotation" in j and "get" in j: print("0")

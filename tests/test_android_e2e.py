@@ -14,6 +14,7 @@ class EndToEnd(Base):
         for dp in (360, 411, 800): d.with_width_dp(dp, lambda: d.probe("/patients/new"))
         dump = d.ui_dump("s1"); d.tap_label("Save", dump); d.type_text("SHINGAN-TEST-20261219-1805 Ann", dump)
         d.back(); d.restart("com.acme.pms", "com.acme.pms/.MainActivity"); d.double_tap(5, 5, "Next"); d.with_rotation(lambda: d.screenshot("land"))
+        d.home_and_return("com.acme.pms", wait=0); d.permissions("com.acme.pms") if os.environ.get("FAKE_PKG") else None; d.logcat_errors("com.acme.pms")
         drive = open(os.path.join(d.out, "actions.log")).read()
         checks = "".join(l + "\n" for l in LOG.splitlines() if " T-" in l)      # the agent's own check lines
         with tempfile.TemporaryDirectory() as t:

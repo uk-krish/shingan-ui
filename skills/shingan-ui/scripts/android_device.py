@@ -39,6 +39,11 @@ class Device:
         if not self.staging: raise NotVerified("the user has not said the installed build uses a staging or test backend; no command that touches the app was run")
 
     def connect(self):
+        serial = self._connect()
+        self._mark_start()
+        return serial
+
+    def _connect(self):
         lines = [l.split() for l in self._run(["devices"], serial=False).splitlines()[1:] if l.strip()]
         if not lines: raise NotVerified("no device or emulator attached to adb")
         bad = [l for l in lines if l[1] != "device"]
@@ -51,6 +56,11 @@ class Device:
         if len(good) > 1: raise NotVerified("two or more devices attached (%s); pass a serial" % ", ".join(good))
         self.serial = good[0]
         return self.serial
+
+    def _mark_start(self):
+        """Remember the device clock so logcat_errors reads only this run's lines."""
+        t = self._run(["shell", "date", "+%m-%d\\ %H:%M:%S.000"]).strip()
+        self.since = t if re.fullmatch(r"\d\d-\d\d \d\d:\d\d:\d\d\.\d+", t) else None
 
     def density(self):
         m = re.search(r"(\d+)", self._run(["shell", "wm", "density"]).split(":")[-1])
@@ -175,6 +185,41 @@ class Device:
             if ck.find_label(xml, text) or ('text="%s"' % text) in xml: return True
             if time.monotonic() >= end: raise NotVerified("%r did not show within %s seconds" % (text, timeout))
             time.sleep(poll)
+
+    CRASH = re.compile(r"FATAL EXCEPTION|ANR in |has died|AndroidRuntime")
+
+    def logcat_errors(self, package=None, limit=20):
+        """Read-only. Error lines since connect() that look like a crash, an ANR or a dead process (or that name the package). Never clears the log."""
+        self._need_staging()
+        args = ["logcat", "-d", "-v", "brief", "-b", "main,crash"] + (["-T", self.since] if getattr(self, "since", None) else []) + ["*:E"]
+        hits = [l.strip() for l in self._run(args).splitlines() if l.strip() and (self.CRASH.search(l) or (package and package in l))][:limit]
+        self.log("logcat %d error lines" % len(hits))
+        for l in hits: self.log("logcat error: " + l[:160])
+        return hits
+
+    def home_and_return(self, package, wait=3):
+        """Lifecycle check: send the app to the background with Home, wait, bring it back to the front. Does not restart it."""
+        self._need_staging()
+        if not re.fullmatch(r"[\w.]+", package): raise NotVerified("not a package name: %r" % package)
+        self.log("home and return " + package)
+        self._run(["shell", "input", "keyevent", "KEYCODE_HOME"]); time.sleep(wait)
+        self._run(["shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"]); time.sleep(1)
+
+    def permissions(self, package):
+        """Read-only: which permissions the app asks for, and which of the runtime ones are granted. Changes nothing."""
+        self._need_staging()
+        if not re.fullmatch(r"[\w.]+", package): raise NotVerified("not a package name: %r" % package)
+        text = self._run(["shell", "dumpsys", "package", package])
+        req, inreq = [], False
+        for l in text.splitlines():
+            if l.strip() == "requested permissions:": inreq = True; continue
+            if inreq:
+                if l.startswith("    ") and not l.startswith("     ") and re.fullmatch(r"[\w.]+", l.strip()): req.append(l.strip())
+                else: inreq = False
+        run = re.findall(r"^\s+([\w.]+): granted=(true|false)", text.split("runtime permissions:", 1)[1] if "runtime permissions:" in text else "", re.M)
+        got, den = [n for n, g in run if g == "true"], [n for n, g in run if g == "false"]
+        self.log("permissions %s: %d requested, %d granted, %d denied" % (package, len(req), len(got), len(den)))
+        return {"requested": req, "granted": got, "denied": den}
 
     def double_tap(self, x, y, label=""):
         self.tap(x, y, label); self.tap(x, y, label)
