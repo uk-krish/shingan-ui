@@ -34,9 +34,9 @@ class DepthWords(unittest.TestCase):
     def test_deep_needs_all_twelve(self):
         self.assertIn("no line for:", lint(**{"evidence/main/actions.log": only(LOG, BASIC4)}))
     def test_deep_drill_needs_extra_views(self):
-        self.assertIn("Deep Drill needs views at 1920px, dark and 200% zoom", lint(**{"report.md": with_run("Deep Drill")}))
+        self.assertIn("Deep Drill needs views at 1920px and dark", lint(**{"report.md": with_run("Deep Drill")}))
     def test_deep_drill_with_the_views(self):
-        log = LOG + "10:03:00 open http://localhost:3000/ at 1920px light\n10:03:01 open http://localhost:3000/ at 375px dark\n10:03:02 open http://localhost:3000/ at 640px light-zoom200\n"
+        log = LOG + "10:03:00 open http://localhost:3000/ at 1920px light\n10:03:01 open http://localhost:3000/ at 375px dark\n"
         self.assertEqual(lint(**{"report.md": with_run("Deep Drill"), "evidence/main/actions.log": log}), "")
     def test_deep_drill_with_a_reason(self):
         rep = with_run("Deep Drill").replace("Stopped before", "Deep Drill views: Not verified: the browser tool cannot set dark mode\nStopped before")

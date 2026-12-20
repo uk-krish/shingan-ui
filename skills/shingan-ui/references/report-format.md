@@ -24,7 +24,8 @@ Run: <date> · <URL> · commit <short hash> · <source and live app | source onl
 Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.11.0>
 Previous run: <date or none>
 Basic did not run: <the 8 checks a Basic run leaves out; write this line only for Basic>
-Deep Drill views: Not verified: <reason; write this line only when a Deep Drill could not show 1920px, dark and 200% zoom>
+Deep Drill views: Not verified: <reason; write this line only when a Deep Drill could not show 1920px and dark>
+Big text: Not verified: <reason; write this line only when the user asked for big text (200%) and it could not be shown>
 Charter: <the one task the user named, or `replay of earlier findings`; leave this line out for a full run. A Charter round is a focused round: it may skip checks (the `Checks skipped` line says how many), needs no 768 probe, and does not count toward the stop rule>
 Sizes: Not verified: <reason>   (only when a Deep or Deep Drill run without a Charter has no probe lines at 375, 768 and 1280)
 Round <N>: <what this round found, for example "5 findings, 1 new"> (once findings-ledger.csv exists)
@@ -146,7 +147,7 @@ Header with run line and totals. Table: `Module | Screen | Status | Note`. Statu
 | Not verified | it could not be reached | give the reason and what is needed |
 | Not started | not looked at yet | |
 
-When no source folder was given, the note's source part reads `source: not given`, and that counts for Reviewed. Dark mode, 200% zoom and a screen reader are an extra tick in the note, never needed for Reviewed. Then a table of what was checked and held, facts only:
+When no source folder was given, the note's source part reads `source: not given`, and that counts for Reviewed. Dark mode, 200% zoom or text size, and a screen reader are an extra tick in the note, never needed for Reviewed. Then a table of what was checked and held, facts only:
 ```
 ## Checked, no problem found
 | Task | Stage or rule | What was checked | Result | Evidence |

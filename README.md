@@ -138,7 +138,7 @@ Use the shingan-ui skill on my Android app. Source: ./<folder>, package: <com.ex
 Device over adb. The installed build uses a staging or test backend.
 ```
 
-The skill can also **drive** the app: tap, type, press Back, restart, rotate, and run the same 12 checks, depth words, rounds and lint as web. Sizes are 360, 411 and 800 dp. Deep Drill adds dark mode and 200% text. Flutter screens that expose no UI tree fall back to taps by screenshot, and label checks become Not verified. Details: `skills/shingan-ui/references/drill-android.md`.
+The skill can also **drive** the app: tap, type, press Back, restart, rotate, and run the same 12 checks, depth words, rounds and lint as web. Sizes are 360, 411 and 800 dp. Deep Drill adds dark mode. Flutter screens that expose no UI tree fall back to taps by screenshot, and label checks become Not verified. Details: `skills/shingan-ui/references/drill-android.md`.
 
 > [!WARNING]
 > On Android, the sentence **"the installed build uses a staging or test backend"** is required before the skill touches the device. Without it, the skill only reads the source.
@@ -151,9 +151,11 @@ Say one word. If you say none, the skill uses **Deep**.
 |---|---|---|---|
 | **Basic** | every step of each task | 4: Back and Next, refresh, wrong input, result | 375, 768, 1280 px, light mode |
 | **Deep** (default) | every step of each task | all 12 | 375, 768, 1280 px, light mode |
-| **Deep Drill** | every step of each task | all 12 | adds 1920 px, dark mode and 200% zoom |
+| **Deep Drill** | every step of each task | all 12 | adds 1920 px and dark mode |
 
-Basic never skips a step. It runs fewer checks on each step, and the report lists the checks it left out. Deep Drill needs a browser that can set dark mode and zoom. If it cannot, the report says `Deep Drill views: Not verified` and why.
+Basic never skips a step. It runs fewer checks on each step, and the report lists the checks it left out. Deep Drill needs a browser that can set dark mode. If it cannot, the report says `Deep Drill views: Not verified` and why.
+
+**200% zoom or text size is never part of Deep or Deep Drill.** Ask for it in words, for example `Deep. Also test big text (200%).` The skill then records `big_text: yes` and tests it. Without that request it is not tested and not checked.
 
 To test one job only, name it: `Test only "Register a patient". Deep Drill.` The skill drives only that task and writes a `Charter:` line.
 
@@ -346,7 +348,7 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
-| **2.11.0** | Android runtime and lifecycle. `Device.logcat_errors()` reads crash, ANR and dead-process lines (read-only, never clears the log), and the lint now refuses an Android run that did not read logcat or explain why. `home_and_return()` is the Home-then-back lifecycle check (log name `background`). `permissions()` lists requested and granted permissions without changing any. `readback` is an accepted name for the `result` check. A test now checks that the check names in `drill.md`, `drill-android.md` and the lint agree |
+| **2.11.0** | Android runtime and lifecycle. `Device.logcat_errors()` reads crash, ANR and dead-process lines (read-only, never clears the log), and the lint now refuses an Android run that did not read logcat or explain why. `home_and_return()` is the Home-then-back lifecycle check (log name `background`). `permissions()` lists requested and granted permissions without changing any. `readback` is an accepted name for the `result` check. A test now checks that the check names in `drill.md`, `drill-android.md` and the lint agree. **200% zoom or text size is removed from Deep and Deep Drill**: it runs only when the user asks for it (`run.json` answer `big_text: yes`, `SHINGAN_BIG_TEXT=1` for `probe_page.py`), and then the lint requires it |
 | 2.10.0 | Three more kinds of testing, taken from a 34-item QA list and kept to what a UI and workflow tool can do safely. **Boundary values**: the `empty-long` check now also asks for each limit (minimum, maximum, one inside, one past), logged as `boundary`. **Test cases**: `scripts/cases.py` writes `test-cases.md`, one row per driven stage and check, with Ran, Skipped (with its reason) or Not run, read from the log. **Regression**: a finding that a round marked Fixed is replayed once more in the next round, and the lint accepts `Regressed` only for a finding an earlier round marked Fixed |
 | 2.9.0 | Android and Flutter full drive. The device script can tap, type (never into a password field), press keys, swipe, restart the app, rotate, change the screen width in dp and wait for text. Android runs now get the same lint gates as web (checks per stage, skip count, final-button answers, ledger, rounds). `run.json` must hold `backend_confirmed: yes` (the staging sentence). New guide `drill-android.md`. Built and tested against a fake `adb` only: **not yet run on a real phone** |
 | 2.8.2 | Real-run fixes, from a six-round run on a real app. The report must say `Checks skipped: S of T`, counted from the log. A Deep run without a `Charter:` line cannot skip more than a quarter of its checks or leave out the 375, 768 and 1280 probes. A Charter round is a focused replay, and the stop rule counts full rounds only. A finding that a round did not list is carried into the next replay until a round marks it Fixed. The lint runs under `python3 -I` |
