@@ -20,6 +20,18 @@ For every task, answer from the evidence, and cite the action log line or the so
 
 Use the state-transition and exploratory techniques in `references/sources/app-qa-method/METHOD.md` (Phase 5) and its workflow and gap checklist (Phase 7): illegal jumps between states, double click, refresh while saving, back after submit, two tabs, session timeout.
 
+## Step 2b: What is missing, and what is not needed
+Working buttons are not enough. For every screen that `coverage.md` marks Reviewed or Partly reviewed, name the thing the screen is about (a notification, a leave request, a website) and ask what a user may want to do with it over its life. Then write one line in `coverage.md`; the lint refuses the run without it:
+
+`Actions <screen>: has <actions you saw>; missing <kind>: <action> (signal: <why you expect it>) | none; needless <element> | none`
+
+- **Kinds:** `bulk` (many items at once), `recovery` (undo, restore), `freshness` (reload), `on behalf` (for another person), `export` (export or share), `find` (search, filter, sort).
+- **Signal.** Never expect an action only because other apps have it. Use one of these: the app's own state (an unread badge, and no way to clear many at once), a sibling screen (four lists have Refresh, this one has not), or a rule marked `(yours)` in `rules.md`.
+- **Needless.** An element earns its place when a user of this screen needs it for the task. Look for a field that changes nothing, a button that repeats another, and help text that repeats the title.
+- Each missing or needless item gets a card that names the screen, or `fine: <reason>` on the line when it looks intended (`missing bulk: Mark all as read (signal: unread badge), fine: at most 3 items`).
+- Look at the screenshot or the screen dump before you write `none`. A screen you could not judge gets `Actions <screen>: Not verified: <reason>`.
+- A run with a `Charter:` line and a responsive-only run do not need these lines.
+
 ## Step 3: Record each gap as a finding type
 Name exactly one of these gap types in `Found by` (for example `workflow pass, no-confirmation`). The title says what the user experiences, never the type name:
 - `dead-end`: a step with no way forward and no way back, such as a success page with no link or menu.
@@ -29,6 +41,8 @@ Name exactly one of these gap types in `Found by` (for example `workflow pass, n
 - `role-cannot-reach`: a role needs a step it cannot reach, or a role reaches a step it should not.
 - `data-lost`: entered data or a changed state is lost on refresh, back, timeout or a failed save.
 - `wrong-result`: the screen shows a result that breaks a rule in `rules.md`, such as a total that is not the sum of its items.
+- `missing-capability <kind>`: an expected action is absent, for example `workflow pass, missing-capability bulk`. Suspected, because it can be on purpose; Confirmed only when Found by also cites the owner's rule (`rule APP #2`). Minor for a short list, Major when the list grows and the user must repeat the work.
+- `needless-element`: a field, button or text that the task does not need. Suspected, with the same exception. Minor.
 
 Severity: a gap that loses data or money with no recovery is a Blocker. A gap that stops a core task is a Blocker. A gap that adds serious friction is Major. Everything else is Minor.
 

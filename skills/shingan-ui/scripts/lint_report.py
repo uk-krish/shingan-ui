@@ -454,6 +454,51 @@ def data_problems(folder, run, report_texts):
             if cells[4].lower() in ("", "none"): out.append("coverage.md: checked row '%s %s' has no evidence" % (cells[0], cells[1]))
     return out
 
+KINDS = ("bulk", "recovery", "freshness", "on behalf", "export", "find")
+
+def proof_problems(cov, card_list, focused=False):
+    """Every reviewed screen says in coverage.md what it can do, what is missing and what looks needless; each gap has a card for that screen or 'fine: <reason>'."""
+    out = []
+    for gid, body, conf in card_list:
+        fb = (field(body, "Found by") or "").lower()
+        if "missing-capability" in fb and not re.search(r"missing-capability (%s)\b" % "|".join(KINDS), fb):
+            out.append("%s: Found by must name the kind after missing-capability, one of: %s" % (gid, ", ".join(KINDS)))
+        if re.search(r"missing-capability|needless-element", fb) and conf.lower() == "confirmed" and not OWNER_RULE.search(fb):
+            out.append("%s: a missing or needless element can be on purpose, so it must be Suspected unless Found by cites the owner's rule (rule APP #2)" % gid)
+    if focused: return out
+    for screen in reviewed_screens(cov):
+        out += _proof_line(cov, card_list, screen, "Actions", (("has", None), ("missing", "missing-capability"), ("needless", "needless-element")))
+    return out
+
+OWNER_RULE = re.compile(r"\brule (T-\d+|APP) #\d+", re.I)
+
+def reviewed_screens(cov):
+    for line in cov.splitlines():
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if line.startswith("|") and len(cells) == 4 and cells[2] in ("Reviewed", "Partly reviewed"): yield cells[1]
+
+def _proof_line(cov, card_list, screen, word, parts):
+    """`<word> <screen>: <key> <value>; <key> <value>`. A value is 'none', or ends in 'fine: <reason>', or has a card of the given type that names the screen."""
+    head, want = "%s %s:" % (word, screen), "; ".join("%s <...>" % k for k, _ in parts)
+    line = next((l[len(head):].strip() for l in cov.splitlines() if l.startswith(head)), None)
+    if line is None: return ["coverage.md: %s has no '%s' line (%s %s)" % (screen, head, head, want)]
+    if re.match(r"Not verified: \S", line): return []
+    got, out = {}, []
+    for part in line.split(";"):
+        k = next((k for k, _ in parts if part.strip() == k or part.strip().startswith(k + " ")), None)
+        if k: got[k] = part.strip()[len(k):].strip()
+    for k, typ in parts:
+        v = got.get(k)
+        if not v: out.append("coverage.md: '%s' needs '%s <...>'%s" % (head, k, " (or none)" if typ else "")); continue
+        if not typ or v.lower() == "none": continue
+        if typ == "missing-capability":
+            if not re.match("(%s): \\S" % "|".join(KINDS), v): out.append("coverage.md: '%s' a missing action starts with its kind, for example 'bulk: Mark all as read' (%s)" % (head, ", ".join(KINDS)))
+            if "signal: " not in v: out.append("coverage.md: '%s' a missing action says why it is expected, '(signal: <unread badge, sibling screen or rule>)'" % head)
+        if re.search(r"\bfine: \S", v): continue
+        if not any(typ in (field(b, "Found by") or "").lower() and screen.lower() in b.lower() for _, b, _ in card_list):
+            out.append("coverage.md: '%s %s %s' needs a card that names the screen (Found by: %s) or 'fine: <reason>'" % (head, k, v, typ))
+    return out
+
 def _stage_no(v):
     """'s3', '3' and '3 Save' all name stage 3."""
     m = re.match(r"s?0*(\d+)", v.strip())
@@ -526,6 +571,8 @@ def lint(folder):
         problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         problems += round_problems(folder, rtext)
         if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list]) + layout_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
+        focused = bool(re.search(r"^Charter: \S", rtext, re.M)) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
+        problems += proof_problems(_read(os.path.join(folder, "coverage.md")), card_list, focused)
         if web: problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])
     csvp = os.path.join(folder, "findings.csv")

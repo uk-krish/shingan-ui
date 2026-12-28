@@ -136,6 +136,7 @@ Take the steps from `evidence/<module>/actions.log`, which the capture step wrot
 If the page logged console errors (`console error:` lines) or failed requests (`response 4xx` or `5xx` lines), the report has a card for them (`Found by: console` or `Found by: network`), or `coverage.md` has the line `Console errors: ignored|checked, fine: <reason>` or `Failed requests: ignored|checked, fine: <reason>`. The lint checks this.
 
 One line `Browser can: <what the browser tool can do: resize, hover, keyboard, dark mode, zoom, screenshots>; cannot: <what it cannot>`. If the line says the browser can run scripts or read the page, `Consistency: Not verified` and `Hover and focus: Not verified` are refused: run `page-checks.js` and `probe_page.py` instead. A check that needs a power on the `cannot` list is `Blocked: <power>`, never Driven. The lint needs this line for a live web run.
+One line `Actions <screen>: has <...>; missing <...>; needless <...>` for each Reviewed or Partly reviewed screen (`pass-workflow.md`, Step 2b).
 Header with run line and totals. Table: `Module | Screen | Status | Note`. Status is exactly one of the six below, and the lint checks each note:
 
 | Status | A screen gets it when | Its note must |
