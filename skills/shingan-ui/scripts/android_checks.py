@@ -46,6 +46,14 @@ def texts(dump_xml):
     """Every text and content description on the screen (the fields and buttons a form shows)."""
     return {(n.get("text") or n.get("content-desc") or "").strip() for n in ET.fromstring(dump_xml).iter("node")} - {""}
 
+def years(dump_xml):
+    """({years}, box around them) for a list of years on the screen; an empty set when fewer than three are shown."""
+    hits = [(int(t), _bounds(n)) for n in ET.fromstring(dump_xml).iter("node") for t in [(n.get("text") or n.get("content-desc") or "").strip()]
+            if re.fullmatch(r"(19|20|21)\d\d", t) and _bounds(n)]
+    if len({y for y, _ in hits}) < 3: return set(), None
+    bs = [b for _, b in hits]
+    return {y for y, _ in hits}, (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs))
+
 def lowercase_labels(dump_xml):
     """Texts that start in a lowercase letter. shortcut: same rule as compare_styles._lower_start, kept apart so each script stands alone."""
     return [dict(check="lowercase_label", text=t[:40]) for t in sorted(texts(dump_xml))

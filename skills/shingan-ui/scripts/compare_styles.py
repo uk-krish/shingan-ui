@@ -219,6 +219,7 @@ def compare(root):
         "capitalization": capitalization(sc),
         "lowercase_labels": lowercase_labels(sc),
         "variant_gaps": variant_gaps(root),
+        "year_ranges": _collect(sc, lambda d: d.get("yearLists", []), lambda i: (i["label"], i["first"], i["last"])),
         "synonyms": synonyms(sc),
         "date_formats": _kinds(sc, "dates", _date_kind),
         "money_formats": _kinds(sc, "money", _money_kind),
@@ -234,6 +235,7 @@ def lines(r):
     at = lambda x: "%s at %s px" % (", ".join(x["screens"]), ", ".join(str(w) for w in x["widths"]))
     out += ["label starts in lowercase: '%s' on %s" % (x["text"], ", ".join(x["screens"])) for x in r["lowercase_labels"]]
     out += ["'%s' shows for %s but not for %s in '%s' on %s" % (x["field"], ", ".join(x["has"]), ", ".join(x["lacks"]), x["chooser"], ", ".join(x["screens"])) for x in r["variant_gaps"]]
+    out += ["year list '%s': %d to %d on %s; does this range fit what the field is for?" % (x["label"], x["first"], x["last"], ", ".join(x["screens"])) for x in r["year_ranges"]]
     out += ["text cut off: '%s' (%s) on %s" % (x["text"], x["why"], at(x)) for x in r["cut_off"]]
     out += ["word broken in the middle: '%s' on %s" % (x["text"], at(x)) for x in r["broken_words"]]
     out += ["the same title twice: '%s' (%s) on %s" % (x["text"], x["where"], at(x)) for x in r["duplicate_titles"]]

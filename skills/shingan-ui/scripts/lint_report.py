@@ -338,11 +338,12 @@ def layout_problems(folder, texts, card_bodies):
     """Android: probe lines that count cut-off text or double titles (layout), or lowercase labels (labels), and variants lines that differ."""
     return (_card_gate(folder, texts, card_bodies, r"\bprobe .*: .*\b[1-9]\d* (cut-off|double titles)", "layout", "Layout", "a probe line counts cut-off text or double titles")
             + _card_gate(folder, texts, card_bodies, r"\bprobe .*: .*\b[1-9]\d* lowercase labels", "labels", "Labels", "a probe line counts lowercase labels")
-            + _card_gate(folder, texts, card_bodies, r"\bvariants .*: \d+ options, [1-9]\d* differ", "variants", "Variants", "a variants line shows fields that only some options have"))
+            + _card_gate(folder, texts, card_bodies, r"\bvariants .*: \d+ options, [1-9]\d* differ", "variants", "Variants", "a variants line shows fields that only some options have")
+            + _card_gate(folder, texts, card_bodies, r"\byears .*: \d{4} to \d{4}", "years", "Years", "a years line gives the range of a year list; judge it by what the field is for"))
 
 RESULT_KEYS = ["style_mismatches", "near_colors", "scale", "failed_fonts", "leftovers", "broken_images", "stretched_images", "capitalization",
                "synonyms", "date_formats", "money_formats", "hover_gaps", "no_focus", "dead_links",
-               "cut_off", "broken_words", "duplicate_titles", "overlaps", "variant_gaps", "lowercase_labels"]
+               "cut_off", "broken_words", "duplicate_titles", "overlaps", "variant_gaps", "lowercase_labels", "year_ranges"]
 
 def weak_not_verified(cov, alltext, name):
     """'<name>: Not verified' is refused when the 'Browser can:' line says the browser can run scripts or read the page."""

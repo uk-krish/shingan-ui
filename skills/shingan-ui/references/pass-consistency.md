@@ -28,6 +28,7 @@ Name exactly one of these in `Found by` (for example `consistency pass, style-mi
 | `duplicate_titles` (two titles with the same words in the top of a screen) | `layout` | UI | Minor |
 | `overlaps` (text drawn over other text) | `layout` | UI | Major |
 | `variant_gaps` (a field that only some options of a dropdown, radio group or tab row show) | `variants` | UX | Minor; Major when the missing field is a required step (a document the rule needs). Often on purpose: ask whether the option should have it |
+| `year_ranges` (the first and last year of each year list; always listed, it is a fact and not a fault) | `year-range` | UX | Ask what the field is for: attendance cannot be in the future, a birth date cannot either, a document expiry can run many years. A range that lets a user pick a year that cannot be right is a finding: Minor; Major when that choice saves. Otherwise write `Consistency year_ranges: checked, fine: <reason for each list>` |
 | `lowercase_labels` (a label, legend, table head or heading starting in lowercase) | `labels` | UI | Minor |
 | `hover_gaps` | `no-hover-style` | UI | Minor |
 | `no_focus` | `no-focus-style` | Accessibility | Major (WCAG 2.4.7 Focus Visible) when a screenshot of the focused control shows no visible change; otherwise Suspected |

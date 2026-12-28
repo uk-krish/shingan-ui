@@ -277,6 +277,25 @@ class Device:
         self.log("variants %s: %d options, %d differ" % (name, len(options), len(found)))
         return found
 
+    def year_range(self, name, limit=60):
+        """With a year list open, scroll it to both ends and return (first, last). Chooses nothing. Logs `years <name>: F to L`.
+        A dump holds only the rows on the screen, so one dump is never enough."""
+        self._need_staging(); seen = set()
+        def look():
+            ys, box = ck.years(open(self.ui_dump("years"), encoding="utf-8").read())
+            if not ys: raise NotVerified("no list of years is open on this screen (%s)" % name)
+            seen.update(ys); return ys, box
+        now, box = look()
+        for up in (True, False):
+            for _ in range(limit):
+                x, hi, lo = (box[0] + box[2]) // 2, box[1] + (box[3] - box[1]) // 5, box[3] - (box[3] - box[1]) // 5
+                self.swipe(x, lo if up else hi, x, hi if up else lo)
+                before = now; now, box = look()
+                if now == before: break
+            else: raise NotVerified("the year list did not reach the end after %d swipes (seen %d to %d)" % (limit, min(seen), max(seen)))
+        self.log("years %s: %d to %d" % (name, min(seen), max(seen)))
+        return min(seen), max(seen)
+
     def with_rotation(self, fn):
         """Landscape for fn, then back to the original auto-rotate and rotation, even when fn fails."""
         self._need_staging()

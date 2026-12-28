@@ -61,3 +61,6 @@ The screen size and the old size are put back after each step, even when it fail
 
 ## Layout check (2.12.0)
 `d.probe()` also reads the UI tree for text that goes past the screen edge or past a parent that does not scroll (`cut-off`), and for the same title twice in the top third of the screen (`double titles`). The counts show in the probe line only when they are not zero. When they are, write a card with `Found by: layout`, or the line `Layout: ignored|checked, fine: <reason>` in `coverage.md`. A row inside a scrolling parent is skipped on purpose (a chip row that peeks is normal); look at those in the screenshot.
+
+## Year lists (2.14.0)
+When a year list or a year grid is open, call `d.year_range("<field>")`. It scrolls to both ends, chooses nothing, and logs `years <field>: 2000 to 2100`. There is no built-in limit: judge the range by what the field is for (attendance cannot be in the future, a document expiry can). Write a card with `Found by: years`, or the line `Years: ignored|checked, fine: <reason>` in `coverage.md`. A wheel picker or a Flutter list with no UI tree gives `NotVerified`: scroll it by hand and read the ends in screenshots.

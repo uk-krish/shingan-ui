@@ -90,6 +90,14 @@
   }
   const links = [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href.split('#')[0])
     .filter(h => { try { return new URL(h).origin === location.origin; } catch (_) { return false; } }))].slice(0, 100);
+  // year lists (2.14): only the first and last year are reported; whether the range makes sense depends on what the field is for
+  const yearLists = [];
+  for (const e of document.querySelectorAll('select,[role=listbox]')) {
+    const all = [...e.querySelectorAll('option,[role=option]')].map(o => o.textContent.trim()), ys = all.filter(x => /^(19|20|21)\d\d$/.test(x)).map(Number);
+    if (!visible(e) || ys.length < 3 || ys.length < all.length - 1) continue;  // one other option may be a prompt such as Choose
+    const l = e.labels && e.labels[0], own1 = l && [...l.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim();
+    yearLists.push({ label: (own1 || e.getAttribute('aria-label') || e.name || e.id || 'year list').slice(0, 40), first: Math.min(...ys), last: Math.max(...ys) });
+  }
   const MON = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*';
   const DATE = new RegExp('\\b\\d{4}-\\d{2}-\\d{2}\\b|(?<![\\d.])\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{4}(?![\\d.])|(?<![\\d.])\\d{1,2}/\\d{1,2}/\\d{2}(?![\\d.])|\\b' + MON + ' \\d{1,2},? \\d{4}\\b|\\b\\d{1,2} ' + MON + ',? \\d{4}\\b', 'g');
   const MONEY = /(?:₹|Rs\.?|INR|\$|€|£)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:INR|USD|EUR)\b/g;
@@ -110,6 +118,7 @@
     labels: [...document.querySelectorAll('label,legend,th')].filter(visible).map(e => ({ text: e.innerText.trim().replace(/\s+/g, ' ').slice(0, 40) })).filter(x => x.text),
     layout: { cutOff, brokenWords, duplicateTitles, overlaps },
     images: { broken, stretched },
+    yearLists,
     links,
     formats: { dates: (all.match(DATE) || []).slice(0, 20), money: (all.match(MONEY) || []).slice(0, 20) }
   };
