@@ -13,7 +13,7 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 |---|---|---|
 | measure | `ui_dump` and `screenshot`, then `touch_target` and `no_label` from `android_checks.py` | `measure` |
 | back-next | `back()`, look at the screen, then reach the stage again. Does the form keep its text? | `back-next` |
-| refresh | `restart(package, target)`: force-stop and open again. It never clears data. Is the draft kept or lost? Also `home_and_return(package)`: Home, wait, bring the app back. Is the screen and the typed text still there? | `refresh`, `restart` or `background` |
+| refresh | `restart(package, target)`: force-stop and open again. It never clears data. Is the draft kept or lost? Also `home_and_return(package)`: Home, wait, bring the app back. Is the screen and the typed text still there? Once per task, on a form with typed text, also `sleep_and_wake()`: the same question after the screen was off. A phone with a PIN gives `NotVerified`; write the reason and go on. | `refresh`, `restart` or `background` |
 | cancel | The Cancel button, system Back (`back()`), a tap outside a dialog, the close X | `cancel-button`, `system-back`, `click-outside`, `close-x` |
 | invalid | `type_text` with a bad value, then submit. Is the error shown and clear? | `invalid` |
 | empty-long | Submit empty. Type 300 characters. Does the text fit and wrap? Then the limits: the minimum and maximum value or length, one step inside each and one past each. Is a value past the limit refused with a message that names it? | `empty-long`, `boundary` |

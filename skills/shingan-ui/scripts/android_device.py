@@ -205,6 +205,18 @@ class Device:
         self._run(["shell", "input", "keyevent", "KEYCODE_HOME"]); time.sleep(wait)
         self._run(["shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"]); time.sleep(1)
 
+    def sleep_and_wake(self, wait=2):
+        """Lifecycle check: screen off, wait, screen on. Refused on a phone with a PIN, pattern or password (or when that cannot be told): it would stay locked."""
+        self._need_staging()
+        if set(re.findall(r"\bsecure=(true|false)", self._run(["shell", "dumpsys", "window", "policy"]))) != {"false"}:
+            raise NotVerified("the phone has a PIN, pattern or password, or it could not be read; it was not put to sleep, because the skill never unlocks a phone")
+        self.log("sleep and wake")
+        self._run(["shell", "input", "keyevent", "KEYCODE_SLEEP"])
+        try: time.sleep(wait)
+        finally:
+            self._run(["shell", "input", "keyevent", "KEYCODE_WAKEUP"])
+            self._run(["shell", "wm", "dismiss-keyguard"])
+
     def permissions(self, package):
         """Read-only: which permissions the app asks for, and which of the runtime ones are granted. Changes nothing."""
         self._need_staging()

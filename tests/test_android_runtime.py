@@ -40,6 +40,26 @@ class Lifecycle(Base):
         with self.assertRaises(ad.NotVerified): self.d.home_and_return("bad; name")
         with self.assertRaisesRegex(ad.NotVerified, "staging"): ad.Device(adb=self.adb, serial="EMU1", out=self.d.out).home_and_return("com.a.b")
 
+class Sleep(Base):
+    def policy(self, text): os.environ["FAKE_POLICY"] = text; self.addCleanup(os.environ.pop, "FAKE_POLICY", None)
+    def test_a_phone_with_no_pin_sleeps_and_wakes(self):
+        self.policy("KeyguardServiceDelegate\n  showing=false\n  secure=false")
+        self.d.sleep_and_wake(wait=0); c = self.calls()
+        self.assertEqual(c[-3:], ["shell input keyevent KEYCODE_SLEEP", "shell input keyevent KEYCODE_WAKEUP", "shell wm dismiss-keyguard"])
+        self.assertIn("sleep and wake", open(os.path.join(self.d.out, "actions.log")).read())
+    def test_a_phone_with_a_pin_or_an_unknown_lock_is_never_put_to_sleep(self):  # it would stay locked and stop the run
+        for p in ("  secure=true", "", "  secure=false\n  secure=true"):
+            self.policy(p)
+            with self.assertRaisesRegex(ad.NotVerified, "PIN"): self.d.sleep_and_wake(wait=0)
+        self.assertFalse(any("SLEEP" in x for x in self.calls()))
+    def test_the_phone_is_woken_even_when_the_wait_fails(self):
+        from unittest import mock
+        self.policy("secure=false")
+        with mock.patch.object(ad.time, "sleep", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt): self.d.sleep_and_wake()
+        self.assertIn("shell input keyevent KEYCODE_WAKEUP", self.calls())
+    def test_needs_the_staging_sentence(self):
+        with self.assertRaisesRegex(ad.NotVerified, "staging"): ad.Device(adb=self.adb, serial="EMU1", out=self.d.out).sleep_and_wake()
+
 class Permissions(Base):
     PKG = ("  requested permissions:\n    android.permission.INTERNET\n    android.permission.CAMERA\n    android.permission.ACCESS_FINE_LOCATION\n"
            "  install permissions:\n    android.permission.INTERNET: granted=true\n  User 0: ceDataInode=1\n    runtime permissions:\n"
