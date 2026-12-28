@@ -32,6 +32,16 @@ Working buttons are not enough. For every screen that `coverage.md` marks Review
 - Look at the screenshot or the screen dump before you write `none`. A screen you could not judge gets `Actions <screen>: Not verified: <reason>`.
 - A run with a `Charter:` line and a responsive-only run do not need these lines.
 
+## Step 2c: Colours and required fields
+For the same screens, look at the screenshot and write a second line:
+
+`Look <screen>: colours <N>; colour problem <what> | none; required fields marked | not marked: <which> | no form`
+
+- **colours** is how many colours carry a meaning (a status, a warning, a category). Do not count the text, page and brand colours.
+- **colour problem:** a colour with no word or icon beside it, one colour with two meanings, two colours for one meaning, or so many that a user needs the legend to read the screen.
+- **required fields:** submit the form empty (the `empty-long` check). A field that gives an error and had no mark before is `not marked`.
+- A problem gets a card that names the screen (`Found by: ux pass, colour-meaning` or `ux pass, required-mark`), or `fine: <reason>` on the line.
+
 ## Step 3: Record each gap as a finding type
 Name exactly one of these gap types in `Found by` (for example `workflow pass, no-confirmation`). The title says what the user experiences, never the type name:
 - `dead-end`: a step with no way forward and no way back, such as a success page with no link or menu.

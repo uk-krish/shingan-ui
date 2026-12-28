@@ -48,4 +48,20 @@ class Actions(unittest.TestCase):
     def test_the_card_names_one_of_the_six_kinds(self):
         self.assertIn("one of: bulk, recovery, freshness, on behalf, export, find", web(**{"report.md": card("workflow pass, missing-capability")}))
 
+LOOK = "Look New patient: colours 0; colour problem none; required fields marked"
+class Look(unittest.TestCase):
+    def cov(self, line): return COV.replace(LOOK, line)
+    def test_the_line_is_in_the_clean_report(self): self.assertIn(LOOK, COV)
+    def test_a_reviewed_screen_without_it_fails(self):
+        self.assertIn("New patient has no 'Look New patient:' line", web(**{"coverage.md": self.cov("")}))
+    def test_colours_is_a_number(self):
+        self.assertIn("colours", web(**{"coverage.md": self.cov("Look New patient: colours many; colour problem none; required fields marked")}))
+    def test_a_colour_problem_or_an_unmarked_field_needs_a_card(self):
+        for line, typ in (("Look New patient: colours 7; colour problem late and absent look the same; required fields marked", "colour-meaning"),
+                          ("Look New patient: colours 0; colour problem none; required fields not marked: Phone", "required-mark")):
+            self.assertIn(typ, web(**{"coverage.md": self.cov(line)}))
+            self.assertEqual(web(**{"coverage.md": self.cov(line), "report.md": card("ux pass, " + typ, "Confirmed")}), "")
+    def test_a_screen_with_no_form(self):
+        self.assertEqual(web(**{"coverage.md": self.cov(LOOK.replace("marked", "no form"))}), "")
+
 if __name__ == "__main__": unittest.main()

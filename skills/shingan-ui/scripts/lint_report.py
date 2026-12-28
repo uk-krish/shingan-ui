@@ -468,6 +468,7 @@ def proof_problems(cov, card_list, focused=False):
     if focused: return out
     for screen in reviewed_screens(cov):
         out += _proof_line(cov, card_list, screen, "Actions", (("has", None), ("missing", "missing-capability"), ("needless", "needless-element")))
+        out += _proof_line(cov, card_list, screen, "Look", (("colours", None), ("colour problem", "colour-meaning"), ("required fields", "required-mark")))
     return out
 
 OWNER_RULE = re.compile(r"\brule (T-\d+|APP) #\d+", re.I)
@@ -490,7 +491,8 @@ def _proof_line(cov, card_list, screen, word, parts):
     for k, typ in parts:
         v = got.get(k)
         if not v: out.append("coverage.md: '%s' needs '%s <...>'%s" % (head, k, " (or none)" if typ else "")); continue
-        if not typ or v.lower() == "none": continue
+        if k == "colours" and not re.match(r"\d+\b", v): out.append("coverage.md: '%s' colours must be a number, the count of colours that carry a meaning" % head)
+        if not typ or v.lower() in ("none", "marked", "no form"): continue
         if typ == "missing-capability":
             if not re.match("(%s): \\S" % "|".join(KINDS), v): out.append("coverage.md: '%s' a missing action starts with its kind, for example 'bulk: Mark all as read' (%s)" % (head, ", ".join(KINDS)))
             if "signal: " not in v: out.append("coverage.md: '%s' a missing action says why it is expected, '(signal: <unread badge, sibling screen or rule>)'" % head)
