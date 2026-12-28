@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Write letter</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><a href="index.html">Home</a><a href="list.html">Patients</a><a href="form.html">New order</a></nav>
+<h1>Write letter</h1>
+<p>You can keep a draft and send it later.</p>
+<form onsubmit="return false">
+<label for="tx">Letter text</label><input id="tx">
+<button id="kd">Keep draft</button> <button id="sd">Send letter</button>
+</form>
+<p id="msg" role="status"></p>
+<script>kd.onclick=function(){msg.textContent="Draft kept."};sd.onclick=function(){msg.textContent="Letter sent."}</script>
+</body></html>

@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "skills", "shingan-ui", "scripts"))
 PLANTED = json.load(open(os.path.join(HERE, "planted.json"), encoding="utf-8"))
-PAGES = ("index", "list", "form", "cards", "leave")
+PAGES = ("index", "list", "form", "cards", "leave", "alerts", "inbox", "review", "letter", "attendance")
 
 def jl(path):
     with open(path, encoding="utf-8") as f: return json.load(f)
@@ -46,6 +46,7 @@ def flags(out):
     for x in c.get("duplicate_titles", []): fl.append(("duptitle:" + x["text"].lower(), json.dumps(x)))
     for x in c.get("overlaps", []): fl.append(("overlap:" + x["text"], json.dumps(x)))
     for x in c.get("variant_gaps", []): fl.append(("variantgap:" + x["field"], json.dumps(x)))
+    for x in c.get("year_ranges", []): fl.append(("years:" + x["label"], json.dumps(x)))
     for x in c.get("lowercase_labels", []): fl.append(("lowercase:" + x["text"], json.dumps(x)))
     return fl
 
@@ -103,7 +104,7 @@ def main(argv):
          "| Correct controls wrongly flagged | %s |" % (", ".join(res[0][2]) or "none"),
          "| Log line `unlabeled control` vs the real list | %s |" % ("; ".join(res[0][4]["miscount"]) or "same"),
          "| Bugs only an agent can find (not measured here) | %d |" % sum(1 for b in PLANTED["bugs"] if b["how"] == "agent"),
-         "| Time, 3 pages x 3 sizes (probe) | %s s |" % ", ".join(str(r[4]["probe_s"]) for r in res),
+         "| Time, %d pages x 3 sizes (probe) | %s s |" % (len(PAGES), ", ".join(str(r[4]["probe_s"]) for r in res)),
          "| Time, cross-page compare | %s s |" % ", ".join(str(r[4]["compare_s"]) for r in res),
          "| Text an agent reads from these files | %d bytes (a count of bytes, not tokens) |" % res[0][4]["text_bytes"], ""]
     if res[0][1]: L += ["## False alarms", "", "| Flag | Detail |", "|---|---|"] + ["| `%s` | %s |" % (k, d.replace("|", "/")[:110]) for k, d in res[0][1]] + [""]

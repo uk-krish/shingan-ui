@@ -1,5 +1,5 @@
 {
- "app": "benchmark/app (index.html, list.html, form.html, cards.html, leave.html)",
+ "app": "benchmark/app (index, list, form, cards, leave, alerts, inbox, review, letter, attendance .html)",
  "bugs": [
   {
    "id": "B01",
@@ -23,7 +23,8 @@
    "how": "script",
    "signals": [
     "small:Clear",
-    "style:padding"
+    "style:padding",
+    "style:height"
    ]
   },
   {
@@ -71,7 +72,8 @@
    "title": "Patients Save button has a different shape (radius 22 px, font 20 px)",
    "how": "script",
    "signals": [
-    "style:radius"
+    "style:radius",
+    "style:fontSize"
    ]
   },
   {
@@ -182,6 +184,34 @@
    "signals": [
     "lowercase:reason for leave"
    ]
+  },
+  {
+   "id": "B19",
+   "title": "The attendance year list runs to 2100",
+   "how": "script",
+   "signals": [
+    "years:Attendance year"
+   ]
+  },
+  {
+   "id": "A05",
+   "title": "Notifications has 6 unread items and no way to mark all as read",
+   "how": "agent",
+   "keywords": [
+    "mark all",
+    "read",
+    "notification"
+   ]
+  },
+  {
+   "id": "A06",
+   "title": "Add review status has a Draft field that changes nothing",
+   "how": "agent",
+   "keywords": [
+    "draft",
+    "review status",
+    "needless"
+   ]
   }
  ],
  "controls": [
@@ -270,6 +300,24 @@
    ],
    "detail_has": "iPhone",
    "agent_words": []
+  },
+  {
+   "id": "C10",
+   "title": "Messages has Mark all as read, so nothing is missing",
+   "key_prefix": [],
+   "detail_has": "",
+   "agent_words": [
+    "messages"
+   ]
+  },
+  {
+   "id": "C11",
+   "title": "Write letter has a Keep draft button that is needed",
+   "key_prefix": [],
+   "detail_has": "",
+   "agent_words": [
+    "letter"
+   ]
   }
  ]
 }

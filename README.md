@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.13.0-2563eb)
+![version](https://img.shields.io/badge/version-2.14.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -215,6 +215,15 @@ Each check writes a line in `actions.log`. A check that cannot apply to a step (
 
 It also checks every rule in `rules.md`.
 
+**Tell it your own rules.** Some things only you know. Add them once, at the top of `shingan-ui/rules.md`, and the skill checks each one in every run:
+
+```
+## App rules
+- IT Support shows Category before Description (yours)
+- A user can raise a ticket for another person (yours)
+- A Team Lead cannot see other teams (yours)
+```
+
 **5. Report.** It ranks the findings and writes the files listed in [What you get](#what-you-get). Two checks run before anything is published:
 - **A lint**, which refuses a report with a skipped step, a missing field or unclear wording.
 - **A cold read**, where every finding is read by someone who has never seen the app, to make sure it makes sense on its own.
@@ -324,7 +333,7 @@ It picks up at the first step not yet done, with the same tag, so the data list 
 
 A round with a `Charter:` line is a focused replay. It cannot find new bugs, so it does not count toward the stop rule. One run can miss bugs, and two runs can find different ones. So the skill counts **rounds**. After each run, `python3 scripts/rounds.py update shingan-ui` prints the round number, how many findings are new, and a hint. **Stop when two rounds in a row find nothing new.**
 
-`benchmark/` measures the skill on a small test app with planted bugs (`planted.json`) and correct parts that only look odd. The scripted checks found **18 of 18** planted bugs with **0 false alarms** in 3 runs, in about 5 seconds for 3 pages at 3 sizes (`benchmark/results.md`). That app is small and easy. A stand-in drive that I ran (a script acting as the agent) found **4 of 4** agent-only bugs and reported none of the correct parts as bugs (`benchmark/drive-results.md`). A real Codex or Claude run on it has **not been measured yet**. Score a real run with:
+`benchmark/` measures the skill on a small test app with planted bugs (`planted.json`) and correct parts that only look odd. The scripted checks found **19 of 19** planted bugs with **0 false alarms** in 3 runs, in about 18 seconds for 10 pages at 3 sizes (`benchmark/results.md`). That app is small and easy. A stand-in drive that I ran (a script acting as the agent) found **4 of 4** agent-only bugs (version 2.8.0; two more were added in 2.14.0 and are not measured) and reported none of the correct parts as bugs (`benchmark/drive-results.md`). A real Codex or Claude run on it has **not been measured yet**. Score a real run with:
 
 ```
 python3 benchmark/score.py                                       # scripted checks, 3 runs
@@ -350,7 +359,8 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
-| **2.13.0** | Two new checks from a real Android run. `scripts/variants.py` (web) and `Device.variants()` (Android) open every option of a dropdown, radio group or tab row and list fields only some options show (for example Attach document missing for Sick leave). Labels that start in lowercase are listed on web (`lowercase_labels`) and counted on the Android probe line. Each result needs a card or a reason line. The benchmark now plants 18 script-findable bugs and 9 correct look-alikes (18 of 18, 0 false alarms). |
+| **2.14.0** | The skill must now prove it looked for what is **missing**, not only test what is there. The lint refuses a run unless `coverage.md` says, for each reviewed screen, which actions it has, which are missing and why they are expected, what looks needless, how many colours carry a meaning, and whether required fields are marked. New finding types `missing-capability` (bulk, recovery, freshness, on behalf, export, find) and `needless-element`, Suspected unless your own rule says otherwise. `## App rules` in `rules.md` holds your team rules, the features the app must have and who may see what; each gets a result every run. Year lists report their first and last year with no built-in limit (`Device.year_range()` scrolls to both ends on Android). Android can compare roles (`Device.as_role()`, `role_gaps`) and test sleep and wake (never on a phone with a PIN). Reports flag repeated cards, name the check a partly reviewed screen lacks, and print the staging answers. Fix: the Android option check no longer needs Playwright. |
+| 2.13.0 | Two new checks from a real Android run. `scripts/variants.py` (web) and `Device.variants()` (Android) open every option of a dropdown, radio group or tab row and list fields only some options show (for example Attach document missing for Sick leave). Labels that start in lowercase are listed on web (`lowercase_labels`) and counted on the Android probe line. Each result needs a card or a reason line. The benchmark now plants 18 script-findable bugs and 9 correct look-alikes (18 of 18, 0 false alarms). |
 | 2.12.0 | Style check, deeper. New web detectors find text cut off by a clipping box or the screen edge, words broken in the middle, the same title shown twice, and text drawn over text. Style differences are also read at 375 px. The benchmark now plants 16 script-findable bugs and 7 correct look-alikes (12 of 12 became 16 of 16, 0 false alarms). The lint refuses `Consistency: Not verified` and `Hover and focus: Not verified` when the `Browser can:` line says the browser can run scripts. Android probe lines also count cut-off text and double titles, and need a `Found by: layout` card or a `Layout:` line. New opt-in `responsive_only` run (web): five widths, never part of Deep or Deep Drill. |
 | 2.11.0 | Android runtime and lifecycle. `Device.logcat_errors()` reads crash, ANR and dead-process lines (read-only, never clears the log), and the lint now refuses an Android run that did not read logcat or explain why. `home_and_return()` is the Home-then-back lifecycle check (log name `background`). `permissions()` lists requested and granted permissions without changing any. `readback` is an accepted name for the `result` check. A test now checks that the check names in `drill.md`, `drill-android.md` and the lint agree. **200% zoom or text size is removed from Deep and Deep Drill**: it runs only when the user asks for it (`run.json` answer `big_text: yes`, `SHINGAN_BIG_TEXT=1` for `probe_page.py`), and then the lint requires it |
 | 2.10.0 | Three more kinds of testing, taken from a 34-item QA list and kept to what a UI and workflow tool can do safely. **Boundary values**: the `empty-long` check now also asks for each limit (minimum, maximum, one inside, one past), logged as `boundary`. **Test cases**: `scripts/cases.py` writes `test-cases.md`, one row per driven stage and check, with Ran, Skipped (with its reason) or Not run, read from the log. **Regression**: a finding that a round marked Fixed is replayed once more in the next round, and the lint accepts `Regressed` only for a finding an earlier round marked Fixed |

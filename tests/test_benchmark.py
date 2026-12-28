@@ -14,12 +14,12 @@ class Benchmark(unittest.TestCase):
 
     def test_all_script_bugs_found_with_no_false_alarm(self):
         out, _ = score.run_once(); found, false, hits, m = score.score(score.flags(out))
-        self.assertEqual((len(found), m, false, hits), (18, 18, [], []))
+        self.assertEqual((len(found), m, false, hits), (19, 19, [], []))
 
     def test_a_fixed_bug_is_not_counted(self):  # the scorer must drop B01 when the heading jump is fixed
         out, _ = score.run_once(self.app_copy(("index.html", "<h3>Today</h3>", "<h2>Today</h2>")))
         found, false, _, _ = score.score(score.flags(out))
-        self.assertNotIn("B01", found); self.assertEqual(len(found), 17); self.assertEqual(false, [])
+        self.assertNotIn("B01", found); self.assertEqual(len(found), 18); self.assertEqual(false, [])
 
     def test_a_new_bug_is_a_false_alarm(self):  # a flag that is not planted must show up as a false alarm
         out, _ = score.run_once(self.app_copy(("form.html", "</body>", "<script>console.error('Boom: new');</script></body>")))
@@ -32,6 +32,6 @@ class Benchmark(unittest.TestCase):
         import io, contextlib
         b = io.StringIO()
         with contextlib.redirect_stdout(b): score.agent(f)
-        self.assertIn("1 of 4", b.getvalue()); self.assertIn("C02", b.getvalue())
+        self.assertIn("1 of 6", b.getvalue()); self.assertIn("C02", b.getvalue())
 
 if __name__ == "__main__": unittest.main()

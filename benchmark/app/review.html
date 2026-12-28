@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add review status</title><link rel="stylesheet" href="style.css"><style>select{font:16px Arial;min-height:44px;padding:8px;box-sizing:border-box}</style></head><body>
+<nav><a href="index.html">Home</a><a href="list.html">Patients</a><a href="form.html">New order</a></nav>
+<h1>Add review status</h1>
+<form onsubmit="return false">
+<label for="nm">Status name</label><input id="nm">
+<label for="dr">Draft</label><select id="dr"><option>No</option><option>Yes</option></select>
+<button id="sv">Save status</button>
+</form>
+<p id="msg" role="status"></p>
+<script>sv.onclick=function(){msg.textContent="Saved. The status is active now."};   /* Draft is never read: it changes nothing */</script>
+</body></html>
