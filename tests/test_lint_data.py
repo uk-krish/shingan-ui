@@ -74,7 +74,8 @@ class Phase1Safety(unittest.TestCase):
     ALLOW = {"allow_records": "yes", "notify": "no", "shared": "no"}
 
     def test_staging_press_needs_all_three_answers(self):
-        self.assertEqual(lint(**self.FILES("staging", **self.ALLOW)), "")
+        rep = helpers.DEFAULTS["report.md"].replace("Stopped before", "Staging answers: allow_records yes, notify no, shared no\nStopped before")
+        self.assertEqual(lint(**dict(self.FILES("staging", **self.ALLOW), **{"report.md": rep})), "")
         for drop in ("allow_records", "notify", "shared"):
             a = dict(self.ALLOW); del a[drop]
             self.assertIn("final button pressed without the check-screen answer", lint(**self.FILES("staging", **a)), drop)

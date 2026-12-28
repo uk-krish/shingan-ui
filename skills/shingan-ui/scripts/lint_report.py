@@ -34,6 +34,8 @@ def coverage_problems(text):
             gone = [w for w in REVIEWED_WORDS if w not in note.lower()]
             if gone: out.append("coverage.md: %s is Reviewed but its note does not cover: %s" % (cells[1], ", ".join(gone)))
         elif st == "Partly reviewed" and "missing:" not in note: out.append("coverage.md: %s is Partly reviewed; the note must say 'missing:' and what" % cells[1])
+        elif st == "Partly reviewed" and not any(w in note.lower().split("missing:", 1)[1] for w in REVIEWED_WORDS):
+            out.append("coverage.md: %s is Partly reviewed; after 'missing:' name what was not done, one of: probe, states, controls, source, tasks" % cells[1])
         elif st == "Sampled" and not re.search(r"\d+ of \d+", note): out.append("coverage.md: %s is Sampled; the note must say how many were opened (N of M)" % cells[1])
     return out
 
@@ -408,6 +410,31 @@ GUESSED = "rule drafted by the skill"
 
 RULE_HEAD = re.compile(r"## (?:(T-\d+)\b|App rules\s*$)")
 
+def repeat_problems(cov, report_texts):
+    """Two cards on one page whose titles share most words are one finding, unless coverage.md says why not."""
+    seen, out = {}, []
+    for _, t in report_texts:
+        for m in HEAD.finditer(t): seen.setdefault(m.group(1), [m.group(5) or "", ""])
+        for gid, body, _ in cards(t):
+            p = re.search(r"^- Page: *(.+)$", body, re.M)
+            if p: seen[gid][1] = p.group(1).strip().lower()
+    small = {"the", "a", "an", "on", "in", "of", "to", "and", "is", "after", "for", "with"}
+    ws = {g: set(re.findall(r"\w+", t.lower())) - small for g, (t, _) in seen.items()}
+    ids = sorted(seen)
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            if not seen[a][1] or seen[a][1] != seen[b][1] or len(ws[a] & ws[b]) < 0.6 * len(ws[a] | ws[b]): continue
+            if not re.search(r"^Not a repeat %s %s: \S" % (a, b), cov, re.M):
+                out.append("%s and %s look like the same finding on the same page; merge them, or write 'Not a repeat %s %s: <reason>' in coverage.md" % (a, b, a, b))
+    return out
+
+def answer_line_problems(run, report_text):
+    """A staging report prints the check-screen answers, so the reader knows what the run was allowed to do."""
+    if run is None or run.get("host") != "staging": return []
+    a = run.get("answers") if isinstance(run.get("answers"), dict) else {}
+    want = "Staging answers: " + ", ".join("%s %s" % (k, a.get(k) or "not answered") for k in ("allow_records", "notify", "shared"))
+    return [] if re.search("^" + re.escape(want) + r"\s*$", report_text, re.M) else ["report.md: add the line '%s' (from run.json)" % want]
+
 def app_rule_problems(rules, cov, card_list):
     """Each owner rule for the whole app has a result line in coverage.md; a broken one has a card that cites it."""
     out = []
@@ -457,6 +484,7 @@ def data_problems(folder, run, report_texts):
                 elif rules[(m.group(1), int(m.group(2)))] == "guessed" and conf.lower() == "confirmed":
                     out.append("%s %s: rule %s #%s is (guessed); a broken guessed rule cannot be Confirmed" % (rel, gid, m.group(1), m.group(2)))
             if conf.lower() == "confirmed" and GUESSED in body: out.append("%s %s: a broken rule drafted by the skill cannot be Confirmed" % (rel, gid))
+    out += repeat_problems(_read(os.path.join(folder, "coverage.md")), report_texts) + answer_line_problems(run, _read(os.path.join(folder, "report.md")))
     out += app_rule_problems(rules, _read(os.path.join(folder, "coverage.md")), [c for _, t in report_texts for c in cards(t)])
     rp = os.path.join(folder, "rules.md")
     if os.path.exists(rp):

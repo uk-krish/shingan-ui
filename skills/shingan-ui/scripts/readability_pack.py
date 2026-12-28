@@ -13,6 +13,7 @@ Wrong: what is actually wrong
 Check: how I would check it myself
 Change: what needs to change
 If you cannot answer a line from the card alone, write "CAN'T TELL: <what is missing>" on that line. Do not guess. Start each answer with the finding id.
+After the last finding write one line: "Conflicts: <ids and what they disagree on>" when two findings say opposite things (one says a thing was not measured, another gives its number), or "Conflicts: none".
 """
 
 def all_cards(folder):
@@ -55,13 +56,19 @@ def flagged(answers):
         if cur and re.search(r"CAN'?T TELL", line, re.I): out.setdefault(cur, []).append(line.strip())
     return out
 
+def conflicts(answers):
+    """What the reader wrote after 'Conflicts:', without the 'none' lines (one line per batch)."""
+    return [c.strip() for c in re.findall(r"^\W*Conflicts:\W*(\S.*)$", answers, re.M | re.I) if c.strip(" .*").lower() != "none"]
+
 if __name__ == "__main__":
     if "--check" in sys.argv:
         text = sys.stdin.read(); f = flagged(text)
         miss = answer_problems(text, sorted(g for g, (_, b) in all_cards(sys.argv[1]).items() if not b.strip().startswith("Full card:"))) if len(sys.argv) > 2 else []
         for g, ls in f.items(): print(g, "|", " ".join(ls))
         for m in miss: print(m)
-        print("unclear cards: %d, cards without exactly one answer: %d" % (len(f), len(miss))); sys.exit(1 if f or miss else 0)
+        clash = conflicts(text)
+        for c in clash: print("conflict:", c)
+        print("unclear cards: %d, cards without exactly one answer: %d" % (len(f), len(miss))); sys.exit(1 if f or miss or clash else 0)
     size = int(sys.argv[sys.argv.index("--size") + 1]) if "--size" in sys.argv else 12
     bs = pack(sys.argv[1], size)
     for i, b in enumerate(bs, 1): print("=== BATCH %d of %d ===\n%s\n" % (i, len(bs), b))

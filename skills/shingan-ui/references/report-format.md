@@ -35,6 +35,7 @@ Next round: <the hint rounds.py printed>
 <N> findings: <n> Blocker, <n> Major, <n> Minor
 Driven to the end: <n> of <m> tasks (<what stopped the rest, one short clause each>)
 Stopped before the final button: <k>
+Staging answers: allow_records <yes|no|not answered>, notify <...>, shared <...>   (staging runs only; copy from run.json, the lint compares)
 Checks skipped: <S> of <T>   (T = Driven stages x the checks of the depth word, 12 for Deep; S = those logged as `skipped <check>: <reason>`. The lint counts both from actions.log and refuses a different number)
 Coverage: <n> of <n> screens reviewed, <n> partly reviewed, <n> opened only, <n> sampled, <n> not verified (see coverage.md)
 Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
@@ -53,6 +54,7 @@ When `previous-findings.csv` exists (`run_state.py init` copies the last `findin
 
 Coverage: `coverage.md` also has one line `Consistency: <what was compared, or Not verified: <reason>>`. The lint needs `evidence/consistency.json` when any `*-checks-*.json` exists, and the `Not verified` form when none does.
 The completion line is required in a web live run, and its numbers must match `workflows.md` (the lint checks them).
+Two cards about the same thing on the same page are merged. The lint flags pairs with nearly the same title; if they really differ, write `Not a repeat G-001 G-002: <reason>` in `coverage.md`.
 Rank by severity, then confidence (Confirmed first), then module. Put the full card of every Blocker in report.md; all other cards go in `modules/<name>.md`.
 
 ## Finding card
@@ -110,7 +112,7 @@ Starts with exactly one of these, then optional notes:
 
 ## Two gates before publishing
 1. **Lint (mandatory).** Run `python3 scripts/lint_report.py shingan-ui/` and fix every problem. No card is published while it fails. The lint checks structure and mechanical readability (title present and 4 to 20 words and equal in `findings.csv`, no code or file names or source tracing in the reader-facing fields, sentences of 35 words or fewer, Impact and Done when present, Status fitting the confidence). It cannot tell whether a card makes sense.
-2. **Cold read (all findings, any severity).** Run `python3 scripts/readability_pack.py shingan-ui/`; check the answers with `... --check shingan-ui/ < answers.txt`, which fails if a card has no answer, two answers, or a CAN'T TELL line. It prints every card without its technical tail, in batches of 12, with the reader's instructions. Give each batch to a fresh reader that has not seen the app or its source (a subagent when you have one; otherwise read the batch yourself as that reader and say "self-read" in the chat summary). The reader answers four lines per card (Feature, Wrong, Check, Change) or writes `CAN'T TELL: <what is missing>`. Save the answers and run `python3 scripts/readability_pack.py --check < answers.txt`. Rewrite each flagged card once, adding the missing context (a clause explaining the feature, an example, the exact wording), run the lint again, and publish. A card still flagged after one rewrite is published and counted in the chat summary ("N cards still hard to read"). Severity does not matter here: a Minor finding must be as clear as a Blocker.
+2. **Cold read (all findings, any severity).** Run `python3 scripts/readability_pack.py shingan-ui/`; check the answers with `... --check shingan-ui/ < answers.txt`, which fails if a card has no answer, two answers, or a CAN'T TELL line. It prints every card without its technical tail, in batches of 12, with the reader's instructions. Give each batch to a fresh reader that has not seen the app or its source (a subagent when you have one; otherwise read the batch yourself as that reader and say "self-read" in the chat summary). The reader answers four lines per card (Feature, Wrong, Check, Change) or writes `CAN'T TELL: <what is missing>`. Save the answers and run `python3 scripts/readability_pack.py --check < answers.txt`. Rewrite each flagged card once, adding the missing context (a clause explaining the feature, an example, the exact wording), run the lint again, and publish. A card still flagged after one rewrite is published and counted in the chat summary ("N cards still hard to read"). The reader ends with a `Conflicts:` line. When two cards say opposite things, check the evidence and correct one of them. Severity does not matter here: a Minor finding must be as clear as a Blocker.
 
 ## Android findings
 `Where` gives the screen or activity and the visible label. The resource id (a Flutter widget has none: name the widget) and the `file:line` go in `Source`. `Found by` names the catalog id (for example `UI pass, catalog A02`) and says `live check` when a device check confirmed it. Environment gives the device or emulator, Android version, theme and font scale.
@@ -142,7 +144,7 @@ Header with run line and totals. Table: `Module | Screen | Status | Note`. Statu
 | Status | A screen gets it when | Its note must |
 |---|---|---|
 | Reviewed | all five checks are done and logged; `actions.log` has `probe` lines at 375 and 1280 (scripts/probe_page.py writes them), and the note never says a check was not done | cover each of: probe (measured at 375 and 1280 wide), states (the default and one other), controls (every main control inspected), source (handlers and error paths read), tasks (every task that starts here is Driven or Stopped by rule) |
-| Partly reviewed | some of the five are done | start the missing part with `missing:` and say what |
+| Partly reviewed | some of the five are done | start the missing part with `missing:` and name which of the five it is (probe, states, controls, source, tasks) and why |
 | Opened only | the page loaded and nothing else was done | say nothing more is needed |
 | Sampled | one of several screens that share a template | say `N of M` opened |
 | Not verified | it could not be reached | give the reason and what is needed |
