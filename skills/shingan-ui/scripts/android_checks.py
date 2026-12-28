@@ -46,6 +46,14 @@ def texts(dump_xml):
     """Every text and content description on the screen (the fields and buttons a form shows)."""
     return {(n.get("text") or n.get("content-desc") or "").strip() for n in ET.fromstring(dump_xml).iter("node")} - {""}
 
+def control_names(dump_xml):
+    """What each control on the screen is called: its own text or description, else the first one inside it."""
+    out = set()
+    for n in _clickable(dump_xml):
+        t = next((x.get("text") or x.get("content-desc") for x in n.iter("node") if (x.get("text") or x.get("content-desc") or "").strip()), None)
+        if t: out.add(t.strip()[:40])
+    return out
+
 def years(dump_xml):
     """({years}, box around them) for a list of years on the screen; an empty set when fewer than three are shown."""
     hits = [(int(t), _bounds(n)) for n in ET.fromstring(dump_xml).iter("node") for t in [(n.get("text") or n.get("content-desc") or "").strip()]

@@ -328,6 +328,12 @@ def logcat_problems(folder, texts, card_bodies):
         return ["logcat showed errors (a crash, an ANR or a dead process); write a card (Found by: logcat) or the line 'Logcat: ignored|checked, fine: <reason>' in coverage.md"]
     return []
 
+def role_problems(folder):
+    """Evidence from two or more roles (<screen>@<role>-<W>dp.xml) must be compared."""
+    roles = {m.group(1) for _, _, fs in os.walk(os.path.join(folder, "evidence")) for f in fs for m in [re.search(r"@([a-z0-9-]+)-\d+dp\.xml$", f)] if m}
+    if len(roles) < 2 or os.path.exists(os.path.join(folder, "evidence", "consistency.json")): return []
+    return ["evidence has two or more roles (%s) that were not compared; run scripts/compare_styles.py shingan-ui/" % ", ".join(sorted(roles))]
+
 def _card_gate(folder, texts, card_bodies, count_pat, found_by, line, what):
     """Android: a log line that counts something for the agent to judge needs a card (Found by: <found_by>) or a line '<line>: ignored|checked, fine: <reason>'."""
     if not re.search(count_pat, _logs(folder)): return []
@@ -343,7 +349,7 @@ def layout_problems(folder, texts, card_bodies):
 
 RESULT_KEYS = ["style_mismatches", "near_colors", "scale", "failed_fonts", "leftovers", "broken_images", "stretched_images", "capitalization",
                "synonyms", "date_formats", "money_formats", "hover_gaps", "no_focus", "dead_links",
-               "cut_off", "broken_words", "duplicate_titles", "overlaps", "variant_gaps", "lowercase_labels", "year_ranges"]
+               "cut_off", "broken_words", "duplicate_titles", "overlaps", "variant_gaps", "lowercase_labels", "year_ranges", "role_gaps"]
 
 def weak_not_verified(cov, alltext, name):
     """'<name>: Not verified' is refused when the 'Browser can:' line says the browser can run scripts or read the page."""
@@ -587,6 +593,7 @@ def lint(folder):
         problems += replay_problems(folder, run, rtext, {c[0] for c in card_list}, csv_ids)
         problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         problems += round_problems(folder, rtext)
+        if not web: problems += role_problems(folder)
         if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list]) + layout_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         focused = bool(re.search(r"^Charter: \S", rtext, re.M)) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
         problems += proof_problems(_read(os.path.join(folder, "coverage.md")), card_list, focused)

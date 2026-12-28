@@ -12,7 +12,7 @@ class NotVerified(Exception):
 
 class Device:
     def __init__(self, adb="adb", serial=None, out=".", staging_confirmed=False):
-        self.adb, self.serial, self.out, self.staging = adb, serial, out, staging_confirmed
+        self.adb, self.serial, self.out, self.staging, self.role = adb, serial, out, staging_confirmed, None
         os.makedirs(out, exist_ok=True)
 
     @classmethod
@@ -251,11 +251,17 @@ class Device:
         try: return fn()
         finally: self._restore(["shell", "wm", "size", over or "reset"], "screen size (%s)" % (over or "reset"))
 
+    def as_role(self, role):
+        """Say which role is signed in now (the user signs in, never the skill). Probe files are then named <screen>@<role>-<W>dp."""
+        slug = re.sub(r"[^a-z0-9]+", "-", role.lower()).strip("-")
+        if not slug: raise NotVerified("not a role name: %r" % role)
+        self.role = slug; self.log("role " + slug)
+
     def probe(self, name):
         """Screenshot and UI tree at the current width, then touch-target and label counts, logged as `probe <name> <W>dp: ...`."""
         w, _, _ = self._size()
         dp = round(w / self.density())
-        fn = "%s-%ddp" % (re.sub(r"[^\w.-]+", "-", name).strip("-") or "screen", dp)  # a route like /patients/new is not a file name
+        fn = "%s%s-%ddp" % (re.sub(r"[^\w.-]+", "-", name).strip("-") or "screen", "@" + self.role if self.role else "", dp)  # a route like /patients/new is not a file name
         self.screenshot(fn); xml = open(self.ui_dump(fn), encoding="utf-8").read()
         small, nolabel = ck.touch_target(xml, self.density()), ck.no_label(xml)
         lay = dict(ck.layout(xml, w, self._size()[1]), lowercase=ck.lowercase_labels(xml))

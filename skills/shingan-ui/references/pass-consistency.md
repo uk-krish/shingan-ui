@@ -28,6 +28,7 @@ Name exactly one of these in `Found by` (for example `consistency pass, style-mi
 | `duplicate_titles` (two titles with the same words in the top of a screen) | `layout` | UI | Minor |
 | `overlaps` (text drawn over other text) | `layout` | UI | Major |
 | `variant_gaps` (a field that only some options of a dropdown, radio group or tab row show) | `variants` | UX | Minor; Major when the missing field is a required step (a document the rule needs). Often on purpose: ask whether the option should have it |
+| `role_gaps` (Android: which roles opened each screen, and controls only some of them have) | `role-cannot-reach` | Workflow | Ask two things. Does a role miss something it needs? Does a role see something it should not, above all on a screen every role opened? Compare with `## App rules`. Names and other user data in the list are not controls to report. Major when personal or pay data is open to the wrong role |
 | `year_ranges` (the first and last year of each year list; always listed, it is a fact and not a fault) | `year-range` | UX | Ask what the field is for: attendance cannot be in the future, a birth date cannot either, a document expiry can run many years. A range that lets a user pick a year that cannot be right is a finding: Minor; Major when that choice saves. Otherwise write `Consistency year_ranges: checked, fine: <reason for each list>` |
 | `lowercase_labels` (a label, legend, table head or heading starting in lowercase) | `labels` | UI | Minor |
 | `hover_gaps` | `no-hover-style` | UI | Minor |

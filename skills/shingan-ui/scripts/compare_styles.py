@@ -92,6 +92,24 @@ def variant_gaps(root):
             if sid not in e["screens"]: e["screens"].append(sid)
     return list(seen.values())
 
+def role_gaps(root):
+    """Android: which roles opened each screen, and controls only some of them have (files <screen>@<role>-<W>dp.xml from Device.probe).
+    A screen every role opened is listed too: a role that sees what it should not is a problem that no difference shows."""
+    import android_checks as ck
+    from variants import gaps
+    seen = defaultdict(lambda: defaultdict(set))
+    for p in glob.glob(os.path.join(root, "evidence", "*", "*@*dp.xml")):
+        m = re.match(r"(.+)@([a-z0-9-]+)-\d+dp\.xml$", os.path.basename(p))
+        if not m: continue
+        with open(p, encoding="utf-8") as f: seen[m.group(1)][m.group(2)] |= ck.control_names(f.read())
+    roles = sorted({r for by in seen.values() for r in by}); out = []
+    if len(roles) < 2: return out
+    for s in sorted(seen):
+        by = {r: seen[s][r] for r in roles if r in seen[s]}
+        out.append({"screen": s, "what": "screen", "text": s, "has": list(by), "lacks": [r for r in roles if r not in by]})
+        out += [{"screen": s, "what": "control", "text": g["field"], "has": g["has"], "lacks": g["lacks"]} for g in gaps(by)]
+    return out
+
 def scale(screens):
     """Too many type sizes, families or weights over all screens, and sizes 1px apart that are both used on 3+ screens."""
     sizes, fams, weights = defaultdict(set), set(), set()
@@ -219,6 +237,7 @@ def compare(root):
         "capitalization": capitalization(sc),
         "lowercase_labels": lowercase_labels(sc),
         "variant_gaps": variant_gaps(root),
+        "role_gaps": role_gaps(root),
         "year_ranges": _collect(sc, lambda d: d.get("yearLists", []), lambda i: (i["label"], i["first"], i["last"])),
         "synonyms": synonyms(sc),
         "date_formats": _kinds(sc, "dates", _date_kind),
@@ -236,6 +255,8 @@ def lines(r):
     out += ["label starts in lowercase: '%s' on %s" % (x["text"], ", ".join(x["screens"])) for x in r["lowercase_labels"]]
     out += ["'%s' shows for %s but not for %s in '%s' on %s" % (x["field"], ", ".join(x["has"]), ", ".join(x["lacks"]), x["chooser"], ", ".join(x["screens"])) for x in r["variant_gaps"]]
     out += ["year list '%s': %d to %d on %s; does this range fit what the field is for?" % (x["label"], x["first"], x["last"], ", ".join(x["screens"])) for x in r["year_ranges"]]
+    out += ["control '%s' on '%s': %s, not %s" % (x["text"], x["screen"], ", ".join(x["has"]), ", ".join(x["lacks"])) if x["what"] == "control" else
+            "screen '%s' was opened by %s" % (x["text"], "%s, not by %s" % (", ".join(x["has"]), ", ".join(x["lacks"])) if x["lacks"] else "every role (%s); should each of them see it?" % ", ".join(x["has"])) for x in r["role_gaps"]]
     out += ["text cut off: '%s' (%s) on %s" % (x["text"], x["why"], at(x)) for x in r["cut_off"]]
     out += ["word broken in the middle: '%s' on %s" % (x["text"], at(x)) for x in r["broken_words"]]
     out += ["the same title twice: '%s' (%s) on %s" % (x["text"], x["where"], at(x)) for x in r["duplicate_titles"]]

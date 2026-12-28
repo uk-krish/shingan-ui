@@ -5,9 +5,7 @@ A chooser is a dropdown, a group of radio buttons or a row of tabs with 2 to 8 o
 Writes <screen>-variants.json (a list of fields only some options show) and logs `variants <screen>: C choosers, G differ`.
 A difference may be on purpose (Sick leave may need no document), so compare_styles.py lists it for the agent to judge."""
 import json, os, re, sys
-from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import probe_page
 
 CHOOSERS_JS = """() => {
   const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -49,6 +47,8 @@ def gaps(sigs):
             for f in sorted(set().union(*sigs.values())) if any(f not in sigs[o] for o in opts)]
 
 def capture(url, out, name, storage_state=None):
+    from playwright.sync_api import sync_playwright  # here, not at the top: Android and compare_styles.py need only gaps()
+    import probe_page
     os.makedirs(out, exist_ok=True); allowed = probe_page.intake_hosts(out)
     if not probe_page.host_ok(url, allowed=allowed):
         probe_page.log_action(out, "NOT VERIFIED %s: not a local or staging host; nothing captured" % url); return None

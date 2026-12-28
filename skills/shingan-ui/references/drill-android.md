@@ -64,3 +64,6 @@ The screen size and the old size are put back after each step, even when it fail
 
 ## Year lists (2.14.0)
 When a year list or a year grid is open, call `d.year_range("<field>")`. It scrolls to both ends, chooses nothing, and logs `years <field>: 2000 to 2100`. There is no built-in limit: judge the range by what the field is for (attendance cannot be in the future, a document expiry can). Write a card with `Found by: years`, or the line `Years: ignored|checked, fine: <reason>` in `coverage.md`. A wheel picker or a Flutter list with no UI tree gives `NotVerified`: scroll it by hand and read the ends in screenshots.
+
+## Roles (2.14.0)
+When the user has a test login for more than one role, do the same screens once for each role. The user signs in on the phone; you never do. After each sign-in call `d.as_role("Team Lead")`, then try to open **every** screen the other roles could open and `d.probe()` it. The files are named `<screen>@team-lead-411dp.xml`. Use the same screen name for each role. Then run `python3 scripts/compare_styles.py shingan-ui/`, which writes `role_gaps`. A hidden button does not prove that the server refuses the action: say so in Status. With one role only, write `Roles: Not verified: <which logins are needed>` in `coverage.md`.
