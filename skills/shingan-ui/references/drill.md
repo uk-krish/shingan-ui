@@ -77,6 +77,13 @@ The user may still ask for `stop-before`; then every final button is `Stopped by
 ## Rules for right answers (web)
 During the walk-through, draft rules per task from what the screens show (labels, columns, totals, buttons, role names) and write `shingan-ui/rules.md`: `## T-03 <task name>`, then one rule per line ending `(guessed)`, for example `- Total = sum of the item amounts (guessed)`. Rules the user writes or fixes at the check screen end `(yours)`. In the drive, check every rule where it applies (`pass-workflow.md`). Keep `rules.md` for the next run.
 
+**Rules for the whole app (web and Android).** The section `## App rules` at the top of `rules.md` holds what only the owner can know, one rule per line, each ending `(yours)`:
+- a team rule: `- IT Support shows Category before Description (yours)`
+- a feature the app must have, for example because the web version has it: `- A user can raise a ticket for another person (yours)`
+- who may see what: `- A Team Lead cannot see other teams (yours)`
+
+Write only rules the user gave; never draft one here. When the section is missing, ask for these rules once, in the check screen, and go on without them if there is no answer. Check every rule each run and write its result in `coverage.md`: `App rule #2: held: <evidence>`, `App rule #2: broken: <what you saw>` or `App rule #2: Not verified: <reason>`. A broken rule gets a card that ends its Found by with `rule APP #2`; it can be Confirmed when you saw it running. The lint checks all of this.
+
 ## The commit rule (Android)
 - `stop-before`: drive up to the stage before the one that writes. Never press the final button (Save, Import, Confirm, Pay, Send, Delete).
 - `allow-staging`: press the final button once per task, with generated data only, and only for the kinds of action the user named. List every record you created in `shingan-ui/created-records.md` (task, what, where it shows up, how to remove it). Never delete anything that was not created in this run. Never press a button whose label says delete, pay, send or charge unless the user named that kind of action.

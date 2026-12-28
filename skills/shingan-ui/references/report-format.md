@@ -85,7 +85,7 @@ Type is ui, ux, workflow or accessibility. A module file may hold a one-line poi
 - `workflows.md`: one section per task and one row per stage, written before capture and kept up to date. Stage status is `Driven`, `Stopped by rule`, `Blocked: <what is needed>` or `Not applicable`. The lint checks the format. `drill.md` has the example.
 - `leads.md`: a source-only run (no live check, so no `open` or `launch` line in any `actions.log`) writes its cards here, in the same card format with Status `From source only`, and no `report.md` or `findings.csv`. The lint rejects a `report.md` with no live check. A lead that a later live run confirms becomes a finding in `report.md`.
 - `created-records.md`: web runs write it with `scripts/ledger.py` the moment a record is created (Android: only with `allow-staging`). Header exactly `| ID | Task | Stage | What | Where it shows | Tag | How to remove | Deleted by run |`. Every `final` line in `actions.log` needs a row with the same task and stage; every `delete D-NN` line needs that row marked `yes (app Delete)`.
-- `rules.md`: `## T-NN <task name>`, then one rule per line, each ending `(yours)` or `(guessed)`.
+- `rules.md`: `## T-NN <task name>`, then one rule per line, each ending `(yours)` or `(guessed)`. An optional `## App rules` section holds the owner's rules for the whole app; each needs an `App rule #N:` line in `coverage.md` (`drill.md`).
 - `run.json`: written only by `scripts/run_state.py`.
 
 ## Readable findings

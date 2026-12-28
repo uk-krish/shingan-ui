@@ -56,6 +56,7 @@ After the walk-through, show one message, in this order, and save every answer w
 Scope:      <module or whole app> (<N> workflows, <M> steps)
 Estimate:   about X–Y minutes (updates during the run)
 Rules I drafted: (per workflow; fix, add, or say OK)
+Your app rules: (team rules, features it must have, who may see what; or say none)
 Test data:  records will be tagged SHINGAN-TEST-<run id>
 Staging only: Is this app shared with other people? (shared)
               Can it send real emails, SMS, notifications or payments? (notify)

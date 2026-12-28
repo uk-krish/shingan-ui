@@ -399,12 +399,25 @@ FINAL_LINE = re.compile(r"(?<![\w-])(T-\d+) (s\d+) final\b")
 DELETE_LINE = re.compile(r"(?<![\w-])T-\d+ s\d+ delete (D-\d+)\b")
 GUESSED = "rule drafted by the skill"
 
+RULE_HEAD = re.compile(r"## (?:(T-\d+)\b|App rules\s*$)")
+
+def app_rule_problems(rules, cov, card_list):
+    """Each owner rule for the whole app has a result line in coverage.md; a broken one has a card that cites it."""
+    out = []
+    for n in sorted(n for t, n in rules if t == "APP"):
+        if rules[("APP", n)] != "yours": out.append("rules.md App rules: rule #%d must end with (yours); a rule you drafted belongs under its task" % n)
+        m = re.search(r"^App rule #%d: (held|broken|Not verified): \S" % n, cov, re.M)
+        if not m: out.append("coverage.md: rule APP #%d needs a line 'App rule #%d: held|broken|Not verified: <evidence or reason>'" % (n, n))
+        elif m.group(1) == "broken" and not any(re.search(r"\brule APP #%d\b" % n, field(b, "Found by") or "", re.I) for _, b, _ in card_list):
+            out.append("coverage.md: App rule #%d is broken but no card cites it (Found by: ..., rule APP #%d)" % (n, n))
+    return out
+
 def _rule_origins(text):
-    """{(task, number): 'yours'|'guessed'} for the rules in rules.md, numbered from 1 inside each task."""
+    """{(task or 'APP', number): 'yours'|'guessed'} for the rules in rules.md, numbered from 1 inside each section."""
     out, tid, n = {}, None, 0
     for line in text.splitlines():
-        m = re.match(r"## (T-\d+)\b", line)
-        if m: tid, n = m.group(1), 0
+        m = RULE_HEAD.match(line)
+        if m: tid, n = m.group(1) or "APP", 0
         elif tid and line.startswith("- "):
             n += 1; o = re.search(r"\((yours|guessed)\)\s*$", line)
             if o: out[(tid, n)] = o.group(1)
@@ -430,19 +443,20 @@ def data_problems(folder, run, report_texts):
     for rel, t in report_texts:
         for gid, body, conf in cards(t):
             fb = field(body, "Found by") or ""
-            if "wrong-result" in fb.lower():
-                m = re.search(r"\brule (T-\d+) #(\d+)", fb)
+            m = re.search(r"\brule (T-\d+|APP) #(\d+)", fb)
+            if m or "wrong-result" in fb.lower():
                 if not m: out.append("%s %s: a wrong-result card must cite its rule in Found by, for example 'workflow pass, wrong-result, rule T-03 #2'" % (rel, gid))
                 elif (m.group(1), int(m.group(2))) not in rules: out.append("%s %s: rule %s #%s is not in rules.md" % (rel, gid, m.group(1), m.group(2)))
                 elif rules[(m.group(1), int(m.group(2)))] == "guessed" and conf.lower() == "confirmed":
                     out.append("%s %s: rule %s #%s is (guessed); a broken guessed rule cannot be Confirmed" % (rel, gid, m.group(1), m.group(2)))
             if conf.lower() == "confirmed" and GUESSED in body: out.append("%s %s: a broken rule drafted by the skill cannot be Confirmed" % (rel, gid))
+    out += app_rule_problems(rules, _read(os.path.join(folder, "coverage.md")), [c for _, t in report_texts for c in cards(t)])
     rp = os.path.join(folder, "rules.md")
     if os.path.exists(rp):
         tid = None
         for line in _read(rp).splitlines():
-            m = re.match(r"## (T-\d+)\b", line)
-            if m: tid = m.group(1)
+            m = RULE_HEAD.match(line)
+            if m: tid = m.group(1) or "APP"
             elif tid and line.startswith("- ") and not re.search(r"\((yours|guessed)\)\s*$", line):
                 out.append("rules.md %s: rule '%s' must end with (yours) or (guessed)" % (tid, line[2:].strip()))
     cp = os.path.join(folder, "coverage.md")
