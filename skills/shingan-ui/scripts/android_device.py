@@ -258,11 +258,24 @@ class Device:
         fn = "%s-%ddp" % (re.sub(r"[^\w.-]+", "-", name).strip("-") or "screen", dp)  # a route like /patients/new is not a file name
         self.screenshot(fn); xml = open(self.ui_dump(fn), encoding="utf-8").read()
         small, nolabel = ck.touch_target(xml, self.density()), ck.no_label(xml)
-        lay = ck.layout(xml, w, self._size()[1])
-        extra = "".join(", %d %s" % (len(lay[k]), s) for k, s in (("cut_off", "cut-off"), ("double_titles", "double titles")) if lay[k])
+        lay = dict(ck.layout(xml, w, self._size()[1]), lowercase=ck.lowercase_labels(xml))
+        extra = "".join(", %d %s" % (len(lay[k]), s) for k, s in (("cut_off", "cut-off"), ("double_titles", "double titles"), ("lowercase", "lowercase labels")) if lay[k])
         self.log("probe %s %ddp: %d small targets, %d unlabeled controls%s" % (name, dp, len(small), len(nolabel), extra))
         self.layout_hits = lay
         return small, nolabel
+
+    def variants(self, name, options, before=None):
+        """Open each option of a chooser (call `before()` first to open it, when it is a sheet), dump the screen, and list fields only some options show.
+        Logs `variants <name>: N options, G differ`. Nothing is submitted."""
+        from variants import gaps
+        self._need_staging(); sigs = {}; slug = re.sub(r"[^\w.-]+", "-", name).strip("-") or "x"
+        for i, opt in enumerate(options):
+            if before: before()
+            self.tap_label(opt, self.ui_dump("variant-%s-%d" % (slug, i)))
+            sigs[opt] = ck.texts(open(self.ui_dump("variant-%s-%d-after" % (slug, i)), encoding="utf-8").read()) - set(options)
+        found = gaps(sigs)
+        self.log("variants %s: %d options, %d differ" % (name, len(options), len(found)))
+        return found
 
     def with_rotation(self, fn):
         """Landscape for fn, then back to the original auto-rotate and rotation, even when fn fails."""

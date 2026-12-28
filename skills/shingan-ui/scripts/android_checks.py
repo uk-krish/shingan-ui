@@ -42,6 +42,15 @@ def layout(dump_xml, width, height):
     walk(ET.fromstring(dump_xml), None, False)
     return dict(cut_off=cut, double_titles=[dict(check="double_title", text=v[0]) for v in tops.values() if len(v) > 1])
 
+def texts(dump_xml):
+    """Every text and content description on the screen (the fields and buttons a form shows)."""
+    return {(n.get("text") or n.get("content-desc") or "").strip() for n in ET.fromstring(dump_xml).iter("node")} - {""}
+
+def lowercase_labels(dump_xml):
+    """Texts that start in a lowercase letter. shortcut: same rule as compare_styles._lower_start, kept apart so each script stands alone."""
+    return [dict(check="lowercase_label", text=t[:40]) for t in sorted(texts(dump_xml))
+            if re.match(r"[a-z]", t) and len(t) >= 3 and not t[1].isupper() and not re.search(r"[@/]", t)]
+
 def _differs(a, b, tol=40): return sum(abs(x - y) for x, y in zip(a[:3], b[:3])) > tol
 
 def pressed_corners(normal_png, pressed_png, bounds):

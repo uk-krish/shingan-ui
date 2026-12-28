@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "skills", "shingan-ui", "scripts"))
 PLANTED = json.load(open(os.path.join(HERE, "planted.json"), encoding="utf-8"))
-PAGES = ("index", "list", "form", "cards")
+PAGES = ("index", "list", "form", "cards", "leave")
 
 def jl(path):
     with open(path, encoding="utf-8") as f: return json.load(f)
@@ -45,6 +45,8 @@ def flags(out):
     for x in c.get("broken_words", []): fl.append(("midword:" + x["text"], json.dumps(x)))
     for x in c.get("duplicate_titles", []): fl.append(("duptitle:" + x["text"].lower(), json.dumps(x)))
     for x in c.get("overlaps", []): fl.append(("overlap:" + x["text"], json.dumps(x)))
+    for x in c.get("variant_gaps", []): fl.append(("variantgap:" + x["field"], json.dumps(x)))
+    for x in c.get("lowercase_labels", []): fl.append(("lowercase:" + x["text"], json.dumps(x)))
     return fl
 
 def score(fl):
@@ -64,6 +66,7 @@ def run_once(app=None):
     out = tempfile.mkdtemp(prefix="shingan-bench-"); ev = os.path.join(out, "evidence", "main"); os.makedirs(ev)
     t0 = time.time()
     for pg in PAGES: probe_page.capture("http://127.0.0.1:%d/%s.html" % (srv.server_port, pg), ev, pg)
+    import variants; variants.capture("http://127.0.0.1:%d/leave.html" % srv.server_port, ev, "leave")
     t1 = time.time(); lines = compare_styles.main(out); t2 = time.time(); srv.shutdown()
     read = os.path.getsize(os.path.join(ev, "actions.log")) + sum(len(l) + 1 for l in lines) + sum(os.path.getsize(f) for f in glob.glob(os.path.join(ev, "*-console-network.log")))
     miscount = []  # the log line counts inputs with no visible text as "unlabeled"; the real list is probe.noName

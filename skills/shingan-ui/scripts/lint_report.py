@@ -328,15 +328,21 @@ def logcat_problems(folder, texts, card_bodies):
         return ["logcat showed errors (a crash, an ANR or a dead process); write a card (Found by: logcat) or the line 'Logcat: ignored|checked, fine: <reason>' in coverage.md"]
     return []
 
+def _card_gate(folder, texts, card_bodies, count_pat, found_by, line, what):
+    """Android: a log line that counts something for the agent to judge needs a card (Found by: <found_by>) or a line '<line>: ignored|checked, fine: <reason>'."""
+    if not re.search(count_pat, _logs(folder)): return []
+    if re.search(r"^%s: (ignored|checked), fine: \S" % line, "\n".join(t or "" for t in texts), re.M) or any(re.search(r"\*\*found by:\*\*[^\n]*\b%s\b" % found_by, b.lower()) for b in card_bodies): return []
+    return ["%s; write a card (Found by: %s) or the line '%s: ignored|checked, fine: <reason>' in coverage.md" % (what, found_by, line)]
+
 def layout_problems(folder, texts, card_bodies):
-    """Android: a probe line that counts cut-off text or double titles needs a card (Found by: layout) or a reason line."""
-    if not re.search(r"\bprobe .*: .*\b[1-9]\d* (cut-off|double titles)", _logs(folder)): return []
-    if re.search(r"^Layout: (ignored|checked), fine: \S", "\n".join(t or "" for t in texts), re.M) or any(re.search(r"\*\*found by:\*\*[^\n]*\blayout\b", b.lower()) for b in card_bodies): return []
-    return ["a probe line counts cut-off text or double titles; write a card (Found by: layout) or the line 'Layout: ignored|checked, fine: <reason>' in coverage.md"]
+    """Android: probe lines that count cut-off text or double titles (layout), or lowercase labels (labels), and variants lines that differ."""
+    return (_card_gate(folder, texts, card_bodies, r"\bprobe .*: .*\b[1-9]\d* (cut-off|double titles)", "layout", "Layout", "a probe line counts cut-off text or double titles")
+            + _card_gate(folder, texts, card_bodies, r"\bprobe .*: .*\b[1-9]\d* lowercase labels", "labels", "Labels", "a probe line counts lowercase labels")
+            + _card_gate(folder, texts, card_bodies, r"\bvariants .*: \d+ options, [1-9]\d* differ", "variants", "Variants", "a variants line shows fields that only some options have"))
 
 RESULT_KEYS = ["style_mismatches", "near_colors", "scale", "failed_fonts", "leftovers", "broken_images", "stretched_images", "capitalization",
                "synonyms", "date_formats", "money_formats", "hover_gaps", "no_focus", "dead_links",
-               "cut_off", "broken_words", "duplicate_titles", "overlaps"]
+               "cut_off", "broken_words", "duplicate_titles", "overlaps", "variant_gaps", "lowercase_labels"]
 
 def weak_not_verified(cov, alltext, name):
     """'<name>: Not verified' is refused when the 'Browser can:' line says the browser can run scripts or read the page."""

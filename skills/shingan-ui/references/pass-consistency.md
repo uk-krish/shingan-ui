@@ -27,6 +27,8 @@ Name exactly one of these in `Found by` (for example `consistency pass, style-mi
 | `broken_words` (a word split in the middle, not at a hyphen or slash) | `layout` | UI | Minor; Major for a date, a number or an ID |
 | `duplicate_titles` (two titles with the same words in the top of a screen) | `layout` | UI | Minor |
 | `overlaps` (text drawn over other text) | `layout` | UI | Major |
+| `variant_gaps` (a field that only some options of a dropdown, radio group or tab row show) | `variants` | UX | Minor; Major when the missing field is a required step (a document the rule needs). Often on purpose: ask whether the option should have it |
+| `lowercase_labels` (a label, legend, table head or heading starting in lowercase) | `labels` | UI | Minor |
 | `hover_gaps` | `no-hover-style` | UI | Minor |
 | `no_focus` | `no-focus-style` | Accessibility | Major (WCAG 2.4.7 Focus Visible) when a screenshot of the focused control shows no visible change; otherwise Suspected |
 

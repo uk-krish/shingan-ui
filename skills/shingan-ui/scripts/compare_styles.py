@@ -68,6 +68,30 @@ def layout(screens):
                     if w not in e["widths"]: e["widths"].append(w)
     return {key: [v for (k, *_), v in seen.items() if k == key] for _, key in LAYOUT}
 
+def _lower_start(t):
+    """A label that starts in a lowercase letter. Brand words (iPhone, eBay), addresses and numbers are not."""
+    return bool(re.match(r"[a-z]", t)) and len(t) >= 3 and not t[1].isupper() and not re.search(r"[@/]", t)
+
+def lowercase_labels(screens):
+    seen = {}
+    for sid, views in sorted(screens.items()):
+        for data in views.values():
+            for it in list(data.get("labels") or []) + [{"text": h["text"]} for h in data.get("headings") or []]:
+                if _lower_start(it["text"]):
+                    e = seen.setdefault(it["text"], {"text": it["text"], "screens": []})
+                    if sid not in e["screens"]: e["screens"].append(sid)
+    return sorted(seen.values(), key=lambda x: x["text"])
+
+def variant_gaps(root):
+    """Fields that only some options of a dropdown, radio group or tab row show (from variants.py)."""
+    seen = {}
+    for p in sorted(glob.glob(os.path.join(root, "evidence", "*", "*-variants.json"))):
+        sid = _sid(p, "-variants.json")
+        for g in _load(p):
+            e = seen.setdefault((g["chooser"], g["field"]), dict(g, screens=[]))
+            if sid not in e["screens"]: e["screens"].append(sid)
+    return list(seen.values())
+
 def scale(screens):
     """Too many type sizes, families or weights over all screens, and sizes 1px apart that are both used on 3+ screens."""
     sizes, fams, weights = defaultdict(set), set(), set()
@@ -193,6 +217,8 @@ def compare(root):
         "broken_images": [{"id": i["id"], "screens": i["screens"]} for i in _collect(sc, lambda d: d.get("images", {}).get("broken", []), lambda i: i["id"])],
         "stretched_images": _collect(sc, lambda d: d.get("images", {}).get("stretched", []), lambda i: i["id"]),
         "capitalization": capitalization(sc),
+        "lowercase_labels": lowercase_labels(sc),
+        "variant_gaps": variant_gaps(root),
         "synonyms": synonyms(sc),
         "date_formats": _kinds(sc, "dates", _date_kind),
         "money_formats": _kinds(sc, "money", _money_kind),
@@ -206,6 +232,8 @@ def lines(r):
            "; ".join("%s on %s" % (o["value"], ", ".join(o["screens"])) for o in m["odd"])) for m in r["style_mismatches"]]
     out += ["near-duplicate colours: %s and %s" % tuple(p) for p in r["near_colors"]]
     at = lambda x: "%s at %s px" % (", ".join(x["screens"]), ", ".join(str(w) for w in x["widths"]))
+    out += ["label starts in lowercase: '%s' on %s" % (x["text"], ", ".join(x["screens"])) for x in r["lowercase_labels"]]
+    out += ["'%s' shows for %s but not for %s in '%s' on %s" % (x["field"], ", ".join(x["has"]), ", ".join(x["lacks"]), x["chooser"], ", ".join(x["screens"])) for x in r["variant_gaps"]]
     out += ["text cut off: '%s' (%s) on %s" % (x["text"], x["why"], at(x)) for x in r["cut_off"]]
     out += ["word broken in the middle: '%s' on %s" % (x["text"], at(x)) for x in r["broken_words"]]
     out += ["the same title twice: '%s' (%s) on %s" % (x["text"], x["where"], at(x)) for x in r["duplicate_titles"]]

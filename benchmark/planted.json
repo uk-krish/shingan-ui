@@ -1,5 +1,5 @@
 {
- "app": "benchmark/app (index.html, list.html, form.html, cards.html)",
+ "app": "benchmark/app (index.html, list.html, form.html, cards.html, leave.html)",
  "bugs": [
   {
    "id": "B01",
@@ -166,6 +166,22 @@
    "signals": [
     "overlap:Overlap A"
    ]
+  },
+  {
+   "id": "B17",
+   "title": "Attach document shows for Casual and Earned leave but not for Sick leave",
+   "how": "script",
+   "signals": [
+    "variantgap:Attach document"
+   ]
+  },
+  {
+   "id": "B18",
+   "title": "The label 'reason for leave' starts in lowercase",
+   "how": "script",
+   "signals": [
+    "lowercase:reason for leave"
+   ]
   }
  ],
  "controls": [
@@ -235,6 +251,24 @@
     "duptitle:"
    ],
    "detail_has": "branch list",
+   "agent_words": []
+  },
+  {
+   "id": "C08",
+   "title": "A Sort by dropdown that changes no field is not a gap",
+   "key_prefix": [
+    "variantgap:"
+   ],
+   "detail_has": "Sort by",
+   "agent_words": []
+  },
+  {
+   "id": "C09",
+   "title": "The brand word 'iPhone model' is not a lowercase label",
+   "key_prefix": [
+    "lowercase:"
+   ],
+   "detail_has": "iPhone",
    "agent_words": []
   }
  ]

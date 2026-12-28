@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apply leave</title><link rel="stylesheet" href="style.css"><style>select{font:16px Arial;min-height:44px;padding:8px;box-sizing:border-box}</style></head><body>
+<nav><a href="index.html">Home</a><a href="list.html">Patients</a><a href="form.html">New order</a></nav>
+<h1>Apply leave</h1>
+<form onsubmit="return false">
+<label for="lt">Leave type</label><select id="lt"><option value="">Choose</option><option value="casual">Casual</option><option value="sick">Sick</option><option value="earned">Earned</option></select>
+<label for="r">reason for leave</label><input id="r">
+<div id="docbox"><label for="doc">Attach document</label><input id="doc" type="file"></div>
+<label for="im">iPhone model</label><input id="im">
+<label for="so">Sort by</label><select id="so"><option value="">Choose</option><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+<button id="save">Submit request</button>
+</form>
+<script>
+lt.onchange=function(){docbox.style.display=lt.value==="sick"?"none":"block"};   /* Sick leave has no document upload */
+</script></body></html>

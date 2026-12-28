@@ -54,5 +54,10 @@ How to capture them:
 
 The screen size and the old size are put back after each step, even when it fails. If the emulator or phone cannot take a size (some real phones refuse `wm size`), write `Sizes: Not verified: <reason>`. A 800 dp width on a small phone screen is a squeezed phone, not a real tablet: say so in the finding.
 
+## Variants and labels (2.13.0)
+`d.variants("<chooser>", ["Casual", "Sick", "Earned"], before=<open the list>)` opens each option, dumps the screen, and lists fields only some options show (for example Attach document missing for Sick leave). It logs `variants <chooser>: N options, G differ`. Nothing is submitted. When G is not zero, write a card with `Found by: variants`, or the line `Variants: ignored|checked, fine: <reason>`. A difference may be on purpose; say why you judged it so.
+
+`d.probe()` also counts texts that start in a lowercase letter (`, N lowercase labels` on the probe line). When N is not zero, write a card with `Found by: labels` or the line `Labels: ignored|checked, fine: <reason>` (hints and user data are not labels).
+
 ## Layout check (2.12.0)
 `d.probe()` also reads the UI tree for text that goes past the screen edge or past a parent that does not scroll (`cut-off`), and for the same title twice in the top third of the screen (`double titles`). The counts show in the probe line only when they are not zero. When they are, write a card with `Found by: layout`, or the line `Layout: ignored|checked, fine: <reason>` in `coverage.md`. A row inside a scrolling parent is skipped on purpose (a chip row that peeks is normal); look at those in the screenshot.

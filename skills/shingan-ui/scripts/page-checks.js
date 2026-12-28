@@ -107,6 +107,7 @@
     styles,
     fonts: { used: [...new Set(styles.map(s => s.fontFamily))], failed: [...new Set([...document.fonts].filter(f => f.status === 'error').map(f => fam(f.family)))] },
     leftovers,
+    labels: [...document.querySelectorAll('label,legend,th')].filter(visible).map(e => ({ text: e.innerText.trim().replace(/\s+/g, ' ').slice(0, 40) })).filter(x => x.text),
     layout: { cutOff, brokenWords, duplicateTitles, overlaps },
     images: { broken, stretched },
     links,
