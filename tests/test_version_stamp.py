@@ -21,6 +21,11 @@ class Stamp(unittest.TestCase):
                  "report-format example": re.search(r"for example ([\d.]+)>", open(os.path.join(helpers.SCRIPTS, "..", "references", "report-format.md"), encoding="utf-8").read()).group(1)}
         for name, got in found.items(): self.assertEqual(got, v, name)
 
+    def test_the_old_report_is_copied_before_the_new_one_is_written(self):
+        skill = open(os.path.join(helpers.SCRIPTS, "..", "SKILL.md"), encoding="utf-8").read()
+        self.assertNotIn("bugs left", skill)
+        self.assertLess(skill.index("previous/report.md"), skill.index("Write `report.md`"))
+
     def test_report_with_current_version_passes(self):
         d = helpers.make_report(self.id() and __import__("tempfile").mkdtemp())
         self.assertEqual(stamp_problems(d), [])

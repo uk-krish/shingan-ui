@@ -55,16 +55,32 @@ def capture(url, out, name, storage_state=None):
     found, choosers = [], 0
     with sync_playwright() as p:
         b = probe_page.launch(p); ctx = b.new_context(viewport={"width": 1280, "height": 900}, storage_state=storage_state); page = ctx.new_page()
-        page.goto(url, wait_until="networkidle"); page.wait_for_timeout(300)
+        def guard(route):  # a redirect or a click never loads a page on another host
+            r = route.request
+            if r.is_navigation_request() and not probe_page.host_ok(r.url, allowed=allowed): return route.abort()
+            route.continue_()
+        ctx.route("**/*", guard)
+        def left():
+            """True when the browser is no longer on the screen we were asked about: another host or a login page."""
+            if probe_page.host_ok(page.url, allowed=allowed) and not probe_page.is_gated(url, page.url): return False
+            probe_page.log_action(out, "NOT VERIFIED %s: redirected to %s; the variants of this screen were not compared" % (url, probe_page.clean(page.url))); return True
+        def load():
+            try: page.goto(url, wait_until="networkidle"); page.wait_for_timeout(300)
+            except Exception as ex:
+                probe_page.log_action(out, "NOT VERIFIED %s: page did not load (%s)" % (url, str(ex)[:80])); return False
+            return not left()
+        if not load(): b.close(); return None
         todo = page.evaluate(CHOOSERS_JS); choosers = len(todo)
         for c in todo:
             sigs = {}
-            page.goto(url, wait_until="networkidle"); page.evaluate(CHOOSERS_JS)
+            if not load(): b.close(); return None
+            page.evaluate(CHOOSERS_JS)
             skip = [o["text"] for o in c["options"]] + [c["label"]]
             for j, o in enumerate(c["options"]):
                 if c["kind"] == "select": page.select_option('[data-shingan-chooser="%d"]' % c["id"], o["value"])
                 else: page.click('[data-shingan-opt="%d-%d"]' % (c["id"], j))
                 page.wait_for_timeout(250)
+                if left(): b.close(); return None
                 sigs[o["text"] or str(j)] = set(page.evaluate(SIGNATURE_JS, skip))
             found += [dict(g, chooser=c["label"]) for g in gaps(sigs)]
         b.close()
