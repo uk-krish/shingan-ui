@@ -24,7 +24,7 @@ class DeepDrillHasNoZoom(unittest.TestCase):
     def test_android_deep_drill_needs_only_dark(self):
         log = ALOG + "10:20:00 view /patients/new dark\n"
         ok = {"run.json": run_json(answers={"backend_confirmed": "yes"}), "report.md": DRILL}
-        with tempfile.TemporaryDirectory() as d: self.assertEqual("\n".join(lint_report.lint(make_report(d, **dict(ok, **{"evidence/main/actions.log": log})))), "")
+        with tempfile.TemporaryDirectory() as d: self.assertEqual("\n".join(lint_report.lint(make_report(d, **dict(helpers.ANDROID_MAP, **ok, **{"evidence/main/actions.log": log})))), "")
 
 class OnlyWhenAsked(unittest.TestCase):
     def test_not_asked_means_not_required(self):

@@ -52,4 +52,10 @@ class Lint(unittest.TestCase):
         r = H.make_report(tempfile.mkdtemp(), **{"evidence/main/actions.log": LOG, "report.md": charter("replay of earlier findings"), "coverage.md": cov})
         self.assertNotIn("Actions New patient", "\n".join(lint_report.lint(r)))
 
+class Prune(unittest.TestCase):
+    def test_the_screen_map_evidence_survives_the_prune(self):
+        import prune_evidence
+        f = H.make_report(tempfile.mkdtemp(), **dict(H.ANDROID_MAP, **{"evidence/map/a.png": "x"}))
+        self.assertEqual([x for x in prune_evidence.prune(f) if x.startswith("evidence/map/")], [])
+
 if __name__ == "__main__": unittest.main()
