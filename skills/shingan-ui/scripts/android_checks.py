@@ -71,8 +71,9 @@ RAW = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d|^[A-Z]+(_[A-Z0-9]+)+$|^[A-Z]{6,}$")
 
 def raw_values(dump_xml):
     """Machine values shown to people: ISO timestamps, CODE_NAMES and ALL-CAPS states. Buttons are left out; the agent judges the rest."""
-    buttons = {(n.get("text") or n.get("content-desc") or "").strip() for n in _clickable(dump_xml)}
-    return [dict(check="raw_value", text=t[:40]) for t in sorted(texts(dump_xml) - buttons) if RAW.search(t)]
+    buttons = {t for t in ((n.get("text") or n.get("content-desc") or "").strip() for n in _clickable(dump_xml)) if "\n" not in t}
+    lines = {l.strip() for t in texts(dump_xml) - buttons for l in t.split("\n")}  # Flutter merges a whole row into one text
+    return [dict(check="raw_value", text=l[:40]) for l in sorted(lines) if RAW.search(l)]
 
 def _differs(a, b, tol=40): return sum(abs(x - y) for x, y in zip(a[:3], b[:3])) > tol
 

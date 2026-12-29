@@ -17,7 +17,7 @@ def replay(folder):
     ran, out = {}, []
     for row in rows:
         m = re.search(r"drive ([a-z-]+) (T-\d+) s(\d+)", row.get("found_by", ""))
-        if not m: continue
+        if not m or m.group(1) in ("browser-back", "search-empty", "main-button"): continue  # Android: the agent replays these by hand
         check, key = m.group(1), (m.group(2), m.group(3))
         call = calls.get(key)
         if not call: out.append((row["id"], "Not replayed: no kept drive_checks call for %s s%s" % key)); continue

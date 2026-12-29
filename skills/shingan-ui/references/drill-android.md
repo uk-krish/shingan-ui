@@ -33,6 +33,8 @@ Run these from the screen itself. Each writes its own log line; a line ending `[
 | Every search box | `python3 scripts/android_drive.py search-empty shingan-ui <task> <stage> --field "<label>"` |
 | After a list expands or an error appears | `python3 scripts/android_drive.py main-button shingan-ui <task> <stage> --field "<button text>"` |
 
+Cards name the check as logged: `drive browser-back` (from `back-draft`), `drive search-empty`, `drive main-button`. `replay.py` does not replay these three; run the command again by hand.
+
 They need `run_state.py answer shingan-ui backend_confirmed yes`. None of them taps a final button.
 
 For every Reviewed or Partly reviewed screen write one line in `coverage.md`, also on a Charter run:

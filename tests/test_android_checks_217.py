@@ -29,8 +29,12 @@ class Phone(ad.Device):
         return p
     def tap(self, x, y, label=""):
         self.taps.append(label); self.log("tap %d %d %s" % (x, y, label))
+        if label == "Keep editing": self.screen = "form"
         if label == "Apply" and self.reopen: self.screen, self.typed = "form", self.draft
         if label in ("Reason", "Search"): self.shown = self.keyboard
+    def key(self, name): pass
+    def swipe(self, x1, y1, x2, y2, ms=300): self.scrolled = y2 < y1
+    def _size(self): return 400, 800, None
     def type_text(self, text, dump_path=None):
         if self.screen == "form": self.typed = text
         else: self.query = text
@@ -72,10 +76,63 @@ class Search(Base):
 
 class MainButton(Base):
     def test_on_screen(self): self.assertEqual(drv.main_button(Phone(self.out), "Submit leave request", "T-01", "1"), "ok")
-    def test_off_screen(self):
-        self.assertEqual(drv.main_button(Phone(self.out), "Save", "T-01", "1"), "problem"); self.assertRegex(self.log(), r"main-button -> .*\[problem\]")
+    def test_a_name_that_is_nowhere_is_skipped_not_a_bug(self):
+        self.assertEqual(drv.main_button(Phone(self.out), "Save", "T-01", "1"), "skipped"); self.assertIn("skipped main-button:", self.log())
+
+class Shaped(Phone):
+    """One dump per screen, given as XML: before typing, after Back, after scrolling."""
+    def __init__(self, out, form, after="", scrolled_to=""):
+        super().__init__(out); self.a, self.b, self.c, self.scrolled, self.state = form, after, scrolled_to, False, "form"
+    def _xml(self):
+        if self.scrolled: return self.c or self.a
+        if self.state == "back": return self.b
+        return self.a.replace('text=""', 'text="%s"' % (self.typed or self.query), 1)
+    def type_text(self, text, dump_path=None): self.typed = self.query = text
+    def back(self):
+        if self.shown: self.shown = False
+        else: self.state = "back"
+
+FORM = xml(node(desc="Apply Leave"), node(hint="Reason", click=True, y=200), node(desc="Submit leave request", click=True, y=400))
+SEARCH = lambda *extra: xml(node(desc="IT Support"), node(hint="Search", click=True, y=200), node(desc="Your requests will appear here", y=300), *extra)
+
+class Review(Base):
+    def test_only_a_text_field_is_ever_tapped_by_field(self):
+        for call in (lambda d: drv.search_empty(d, "Submit leave request", "T-01", "1"), lambda d: drv.back_draft(d, "Submit leave request", ["Apply"], "T-01", "1")):
+            d = Phone(self.out); self.assertEqual(call(d), "skipped"); self.assertEqual(d.taps, [])
+    def test_search_empty_only_types_into_a_search_box(self):
+        d = Phone(self.out); self.assertEqual(drv.search_empty(d, "Reason", "T-01", "1"), "skipped"); self.assertEqual(d.taps, [])
+    def test_a_list_that_mentions_unsaved_drafts_is_not_a_warning(self):
+        d = Shaped(self.out, FORM, xml(node(desc="Leave"), node(desc="Unsaved drafts", y=200), node(desc="Apply", click=True, y=300)))
+        self.assertNotEqual(drv.back_draft(d, "Reason", ["Apply"], "T-01", "1"), "ok")
+    def test_a_differently_worded_warning_counts_and_keep_is_tapped(self):
+        d = Shaped(self.out, FORM, xml(node(desc="Leave page? Your changes will be lost."), node(desc="Stay", click=True, y=200), node(desc="Leave", click=True, y=300)))
+        self.assertEqual(drv.back_draft(d, "Reason", ["Apply"], "T-01", "1"), "ok"); self.assertEqual(d.taps[-1], "Stay")
+    def test_a_cleared_form_is_a_problem_and_nothing_more_is_tapped(self):
+        d = Shaped(self.out, FORM, FORM); self.assertEqual(drv.back_draft(d, "Reason", ["Apply"], "T-01", "1"), "problem"); self.assertEqual(d.taps, ["Reason"])
+    def test_a_clear_button_is_not_an_empty_message(self):
+        d = Shaped(self.out, SEARCH()); d.a = SEARCH()
+        d._xml = lambda: (SEARCH() if not d.query else SEARCH(node(desc="Clear text", click=True, y=400)).replace('text=""', 'text="%s"' % d.query, 1)).replace('text=""', 'text="%s"' % d.query, 1)
+        self.assertEqual(drv.search_empty(d, "Search", "T-02", "1"), "problem")
+    def test_a_title_is_not_the_main_button(self):
+        d = Shaped(self.out, xml(node(desc="Apply Leave"), node(desc="Cancel", click=True, y=200)))
+        self.assertEqual(drv.main_button(d, "Apply Leave", "T-01", "1"), "skipped")
+    def test_a_button_found_only_by_scrolling_is_off_screen(self):
+        d = Shaped(self.out, xml(node(desc="Cancel", click=True)), scrolled_to=xml(node(desc="Submit&#10;request", click=True)))
+        self.assertEqual(drv.main_button(d, "Submit request", "T-01", "1"), "problem")
+    def test_an_escaped_name_matches(self):
+        self.assertEqual(drv.main_button(Shaped(self.out, xml(node(desc="Save &amp; continue", click=True))), "Save & continue", "T-01", "1"), "ok")
+
+class Replay(Base):
+    def test_android_findings_are_left_to_the_agent(self):
+        import replay
+        open(os.path.join(self.out, "previous-findings.csv"), "w").write("id,found_by\nG-001,drive browser-back T-01 s1\n")
+        self.assertEqual(replay.replay(self.out), [])
 
 class Raw(unittest.TestCase):
+    def test_merged_rows_are_read_line_by_line(self):
+        got = [h["text"] for h in ck.raw_values(xml(node(desc="Casual Leave&#10;12 Jan&#10;PENDING", click=True), node(desc="LEAVE_APPLIED&#10;Today")))]
+        self.assertEqual(sorted(got), ["LEAVE_APPLIED", "PENDING"])
+
     def test_machine_values_are_found(self):
         got = [h["text"] for h in ck.raw_values(xml(node(desc="2026-12-29T10:00:00Z"), node(text="APPLIED"), node(desc="MANUAL_FALLBACK"), node(desc="Casual Leave"), node(desc="SUBMIT", click=True), node(desc="HRMS")))]
         self.assertEqual(sorted(got), ["2026-12-29T10:00:00Z", "APPLIED", "MANUAL_FALLBACK"])
