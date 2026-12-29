@@ -550,6 +550,45 @@ def proof_problems(cov, card_list, focused=False):
 
 OWNER_RULE = re.compile(r"\brule (T-\d+|APP) #\d+", re.I)
 
+def replay_or_responsive(report, run):
+    return bool(re.search(r"^Charter: replay", report, re.M | re.I)) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
+
+def map_problems(folder, cov, report, run):
+    """Android: the app was mapped, the user approved a module plan, and each approved screen has an answer in coverage.md."""
+    if replay_or_responsive(report, run): return []
+    def data(name):
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f: return json.load(f)
+        except (OSError, ValueError): return None
+    m = data("screens.json")
+    if not m or not m.get("screens"): return ["screens.json: an Android run first maps the app; record each screen with scripts/screen_map.py see, then plan and approve"]
+    out, screens = [], m["screens"]
+    for name, s in screens.items():
+        if not s.get("dump") or not os.path.exists(os.path.join(folder, s["dump"])): out.append("screens.json: %r has no saved UI tree" % name)
+        if not s.get("module"): out.append("screens.json: %r has no module; use screen_map.py module (Other when it fits nowhere)" % name)
+        for c, r in sorted(s.get("controls", {}).items()):
+            if not r: out.append("screens.json: %r: '%s' has no result; open it or give a reason (screen_map.py link)" % (name, c))
+            elif "to" in r and r["to"] not in screens: out.append("screens.json: %r: '%s' leads to '%s', which was never recorded" % (name, c, r["to"]))
+    a = data("modules.json")
+    if not a or not a.get("approved"): return out + ["modules.json: no approved module plan; show modules-plan.md to the user and record the answer with screen_map.py approve"]
+    approved, skipped = a["approved"], a.get("skipped", [])
+    new = sorted({s["module"] for s in screens.values() if s.get("module")} - set(approved) - set(skipped))
+    out += ["modules.json: module %s was not in the approved plan; show the changes and approve again" % x for x in new]
+    ch = re.search(r"^Charter: (.+?)\s*$", report, re.M)
+    target = ch.group(1).lower() if ch else None
+    if target and target in (x.lower() for x in skipped): return out + ["report.md: Charter names %s, which the user did not approve" % ch.group(1)]
+    named = [x for x in approved if x.lower() == target]
+    # shortcut: a Charter that names one task, not a module, has no screen list to check; tie tasks to modules when that is needed
+    wanted = named if target else approved
+    answered = set()
+    for line in cov.splitlines():
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if line.startswith("|") and len(cells) == 4 and cells[2] in ("Reviewed", "Partly reviewed", "Sampled", "Not verified"): answered.add(cells[1])
+    for name, s in screens.items():
+        if s.get("module") in wanted and name not in answered:
+            out.append("coverage.md: screen '%s' of the approved module %s needs a row saying Reviewed, Partly reviewed, Sampled or Not verified" % (name, s["module"]))
+    return out
+
 def reviewed_screens(cov):
     for line in cov.splitlines():
         cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
@@ -653,6 +692,9 @@ def lint(folder):
         if not web: problems += role_problems(folder) + android_form_problems(folder, _read(os.path.join(folder, "coverage.md")) or "", rtext or "", card_list)
         if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list]) + layout_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         focused = bool(re.search(r"^Charter: \S", rtext, re.M)) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
+        if not web:  # on Android a module run is a Charter run, and it still has to say what is missing
+            focused = replay_or_responsive(rtext or "", run)
+            problems += map_problems(folder, _read(os.path.join(folder, "coverage.md")) or "", rtext or "", run)
         problems += proof_problems(_read(os.path.join(folder, "coverage.md")), card_list, focused)
         if web: problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))
         problems += data_problems(folder, run, [(os.path.relpath(f, folder), _read(f)) for f in files if os.path.exists(f)])

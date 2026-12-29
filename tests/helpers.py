@@ -1,5 +1,5 @@
 """Test helpers: the scripts path and a minimal lint-clean report folder."""
-import os, sys
+import json, os, sys
 
 SCRIPTS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "skills", "shingan-ui", "scripts"))
 sys.path.insert(0, SCRIPTS)
@@ -37,6 +37,11 @@ DEFAULTS = {
     "workflows.md": "# Tasks\n\n## T-01 Register a patient (role: Front desk, entry: /patients/new)\n| Stage | Status | Evidence | Note |\n|---|---|---|---|\n| 1 Fill the form | Driven | evidence/main/actions.log | name, phone |\n| 2 Save | Driven | evidence/main/actions.log | saved |\n",
     "evidence/main/actions.log": "10:00:00 open http://localhost:3000/patients/new at 1280px light\n10:00:01 probe /patients/new 375px: 0 small targets, 0 unlabeled controls, ok\n10:00:02 probe /patients/new 768px: 0 small targets, 0 unlabeled controls, ok\n10:00:02 probe /patients/new 1280px: 0 small targets, 0 unlabeled controls, ok\n10:00:10 T-01 s1 measure -> ok\n10:00:11 T-01 s1 back-next -> ok\n10:00:12 T-01 s1 refresh -> ok\n10:00:13 T-01 s1 cancel-button -> ok\n10:00:14 T-01 s1 invalid -> ok\n10:00:15 T-01 s1 empty-long -> ok\n10:00:16 T-01 s1 double-click -> ok\n10:00:17 T-01 s1 loading -> ok\n10:00:18 T-01 s1 keyboard -> ok\n10:00:19 T-01 s1 result -> ok\n10:00:10 T-01 s1 search-back -> ok\n10:00:11 T-01 s1 resize -> ok\n10:00:20 T-01 s2 measure -> ok\n10:00:21 T-01 s2 back-next -> ok\n10:00:22 T-01 s2 refresh -> ok\n10:00:23 T-01 s2 cancel-button -> ok\n10:00:24 T-01 s2 invalid -> ok\n10:00:25 T-01 s2 empty-long -> ok\n10:00:26 T-01 s2 double-click -> ok\n10:00:27 T-01 s2 loading -> ok\n10:00:28 T-01 s2 keyboard -> ok\n10:00:29 T-01 s2 result -> ok\n10:00:20 T-01 s2 search-back -> ok\n10:00:21 T-01 s2 resize -> ok\n",
 }
+
+# the screen map and approved plan an Android report needs (lint_report.map_problems)
+ANDROID_MAP = {"evidence/map/a.xml": "<hierarchy/>",
+    "screens.json": json.dumps({"screens": {"New patient": {"module": "Patients", "roles": [], "dump": "evidence/map/a.xml", "controls": {}}}, "risks": {}, "everywhere": {}}),
+    "modules.json": json.dumps({"approved": ["Patients"], "skipped": [], "screens": {"Patients": ["New patient"]}})}
 
 def make_report(root, **overrides):
     """Write a lint-clean shingan-ui folder under root. An override value str replaces a file, None deletes it."""

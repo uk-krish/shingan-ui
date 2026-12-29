@@ -11,6 +11,7 @@ WEB_VIEWS = "10:03:00 open http://localhost:3000/ at 1920px light\n10:03:01 open
 REF = os.path.join(os.path.dirname(__file__), "..", "skills", "shingan-ui")
 
 def lint(**files):
+    files = dict(helpers.ANDROID_MAP, **files)
     with tempfile.TemporaryDirectory() as d: return "\n".join(lint_report.lint(make_report(d, **files)))
 def web_run(big):
     r = json.loads(helpers.DEFAULTS["run.json"]); r["answers"] = dict(r.get("answers") or {}, big_text=big); return json.dumps(r)

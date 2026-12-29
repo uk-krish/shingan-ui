@@ -18,7 +18,7 @@ class EndToEnd(Base):
         drive = open(os.path.join(d.out, "actions.log")).read()
         checks = "".join(l + "\n" for l in LOG.splitlines() if " T-" in l)      # the agent's own check lines
         with tempfile.TemporaryDirectory() as t:
-            folder = helpers.make_report(t, **{"evidence/main/actions.log": drive + checks, "run.json": run_json(answers={"backend_confirmed": "yes"})})
+            folder = helpers.make_report(t, **{**helpers.ANDROID_MAP, "evidence/main/actions.log": drive + checks, "run.json": run_json(answers={"backend_confirmed": "yes"})})
             self.assertEqual(lint_report.lint(folder), [])
             self.assertEqual(lint_report.platform(folder), "android")
 

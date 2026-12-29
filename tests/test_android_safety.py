@@ -19,6 +19,7 @@ def run_json(**kw):
 def lint(log=ALOG, **files):
     with tempfile.TemporaryDirectory() as d:
         files.setdefault("evidence/main/actions.log", log)
+        files = dict(helpers.ANDROID_MAP, **files)
         return "\n".join(lint_report.lint(make_report(d, **files)))
 
 class Gates(unittest.TestCase):
