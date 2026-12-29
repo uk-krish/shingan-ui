@@ -6,7 +6,7 @@ Capture once per module. Every later pass reads the evidence from this step and 
 Ask for what is missing, in one message:
 1. Source folder path (optional).
 2. App URL (optional).
-3. How to reach screens behind a login. Never ask for a password in chat. Either the user signs in once themselves in a browser and saves a Playwright storage-state file (`context.storage_state(path=...)`), which you pass as the 4th argument of `scripts/probe_page.py`; or the user does not provide one and gated screens are Not verified. Say which role the session has.
+3. How to reach screens behind a login. Never ask for a password in chat. Either the user signs in once themselves: run `python3 scripts/login.py <url> <role> shingan-ui` on their computer, they sign in and close the window, and you pass `shingan-ui/auth/<role>.json` as the 4th argument of `scripts/probe_page.py` and as `--state` to `scripts/drive_checks.py`; or the user does not provide one and gated screens are Not verified. Say which role the session has.
 **Screenshots can show real data** (names, emails, balances). Tell the user at intake that `evidence/` holds them, and do not share the folder until they have looked. The script logs drop query strings and long token-like text; screenshots are not changed.
 4. Scope: the whole app, or the named modules. Depth: `Basic`, `Deep` (default) or `Deep Drill` (see `SKILL.md`, step 1). A live web run is a full drive (`SKILL.md`).
 5. Host type: local or staging.

@@ -75,8 +75,10 @@ def _choose(page):
         if c.is_visible() and not c.is_checked(): c.check()
 
 def _run_folder(out):
+    """The report folder: the one above evidence/, else the one with run.json."""
     d = os.path.abspath(out)
     for _ in range(4):
+        if os.path.basename(d) == "evidence": return os.path.dirname(d)
         if os.path.exists(os.path.join(d, "run.json")): return d
         d = os.path.dirname(d)
     return os.path.abspath(out)

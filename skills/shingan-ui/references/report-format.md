@@ -21,7 +21,7 @@ shingan-ui/
 ```
 # Gap report: <app>
 Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <Basic | Deep | Deep Drill>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.15.0>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.16.0>
 Previous run: <date or none>
 Basic did not run: <the 8 checks a Basic run leaves out; write this line only for Basic>
 Deep Drill views: Not verified: <reason; write this line only when a Deep Drill could not show 1920px and dark>
@@ -50,7 +50,7 @@ Since last run: <n> new, <n> fixed, <n> still open   (first run: "first run")
 <n> test records are still in the app, tagged SHINGAN-TEST-<run id>. Each row of created-records.md says where it shows and how to remove it. The skill does not remove them.
 ```
 
-When `previous-findings.csv` exists (`run_state.py init` copies the last `findings.csv` there and adds every earlier finding that no round marked Fixed, so a narrowed round cannot lose one), add the section `## Earlier findings` with one row for every finding in it: `| Earlier ID | Title | Result |`. Result is `Still open`, `Fixed`, `Regressed` (it was Fixed in an earlier round and is open again; it keeps its ID and needs a card and a row like Still open), or `Not replayed: <reason>`. Still open and Fixed need an `actions.log` line `HH:MM:SS replay G-NNN -> <what you saw>`. `Not replayed` is allowed only when the run did not finish.
+When `previous-findings.csv` exists (`run_state.py init` copies the last `findings.csv` there and adds every earlier finding that no round marked Fixed, so a narrowed round cannot lose one), add the section `## Earlier findings` with one row for every finding in it: `| Earlier ID | Title | Result |`. Result is `Still open`, `Fixed`, `Regressed` (it was Fixed in an earlier round and is open again; it keeps its ID and needs a card and a row like Still open), or `Not replayed: <reason>`. For findings `Found by: drive ...`, run `python3 scripts/replay.py shingan-ui/` and copy its results; it writes their log lines. Still open and Fixed need an `actions.log` line `HH:MM:SS replay G-NNN -> <what you saw>`. `Not replayed` is allowed only when the run did not finish.
 
 Coverage: `coverage.md` also has one line `Consistency: <what was compared, or Not verified: <reason>>`. The lint needs `evidence/consistency.json` when any `*-checks-*.json` exists, and the `Not verified` form when none does.
 The completion line is required in a web live run, and its numbers must match `workflows.md` (the lint checks them).
