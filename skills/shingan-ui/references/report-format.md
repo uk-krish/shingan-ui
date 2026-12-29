@@ -26,7 +26,7 @@ Previous run: <date or none>
 Basic did not run: <the 8 checks a Basic run leaves out; write this line only for Basic>
 Deep Drill views: Not verified: <reason; write this line only when a Deep Drill could not show 1920px and dark>
 Big text: Not verified: <reason; write this line only when the user asked for big text (200%) and it could not be shown>
-Charter: <the one task the user named, or `replay of earlier findings`; leave this line out for a full run. A Charter round is a focused round: it may skip checks (the `Checks skipped` line says how many), needs no 768 probe, and does not count toward the stop rule>
+Charter: <the one task the user named, or `replay of earlier findings`; leave this line out for a full run. A Charter round is a focused round: it may skip checks (the `Checks skipped` line says how many), needs no 768 probe (on Android it still needs the `Actions` and `Look` lines, unless it is a replay), and does not count toward the stop rule>
 Sizes: Not verified: <reason>   (only when a Deep or Deep Drill run without a Charter has no probe lines at 375, 768 and 1280)
 Round <N>: <what this round found, for example "5 findings, 1 new"> (once findings-ledger.csv exists)
 Next round: <the hint rounds.py printed>
@@ -135,7 +135,7 @@ Take the steps from `evidence/<module>/actions.log`, which the capture step wrot
 
 ## coverage.md
 
-An Android report also needs the section `## Questions for the owner` and one `Form <screen>:` line per reviewed screen (`drill-android.md`, "Scripted checks and required form lines").
+An Android report also needs `screens.json` and the approved `modules.json` (`drill-android.md`, "Screen map and module plan"), the section `## Questions for the owner` and one `Form <screen>:` line per reviewed screen (`drill-android.md`, "Scripted checks and required form lines").
 
 Every `actions.log` line from `drive_checks.py` that ends `[problem]` needs a card (`Found by: drive <check> <task> s<N>`) or the line `Drive <check>: ignored|checked, fine: <reason>` in `coverage.md`. The lint checks this.
 

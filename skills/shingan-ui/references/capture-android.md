@@ -63,4 +63,5 @@ Skip the web intake in `capture-web.md` for an Android app: this file is the int
 - Screens that need taps to reach: "needs navigation by tap; not done in this version".
 
 ## Driving a task
+First map the app and get the module plan approved (`drill-android.md`, "Screen map and module plan").
 For each task in `workflows.md` use the drill set in `references/drill.md`: tap through the stages, press system Back, rotate the device, kill and relaunch the app (this is the refresh case), and read each screen with `uiautomator`. Stop before the writing stage unless `commit` is `allow-staging`. A stage you cannot reach is `Blocked: <what is needed>`.

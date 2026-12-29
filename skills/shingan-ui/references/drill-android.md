@@ -8,6 +8,20 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 3. `d = Device.for_run("shingan-ui")` (script `scripts/android_device.py`). The device takes the staging permission from `run.json`, not from you. `d.connect()` first.
 4. Never type into a password field. `type_text(text, dump_path)` refuses it. If a task needs a login the build does not already hold, mark the stage `Blocked: needs a signed-in session`.
 
+## Screen map and module plan (2.18.0)
+Nothing is tested before the user approves the modules. The plan comes from the app itself; source code is not needed.
+
+1. **Tour.** For each role, ask the user to sign in, then visit every screen: tabs, menus, then each control. On each screen run `python3 scripts/screen_map.py see shingan-ui "<screen>" [--role <name>]`. It saves the screenshot and UI tree, lists the controls and never taps. You tap (`d.tap_label`), then say what happened: `screen_map.py link shingan-ui "<screen>" "<control>" --to "<screen>"`, or `--skip "<reason>"` (needs data, cannot be opened, a Flutter region with no tree). Add `--everywhere` for bottom tabs and menus. Never press a final button on the tour.
+2. **Modules.** Give each screen one with `screen_map.py module shingan-ui "<screen>" "<module>"`, from the tab or menu name, the place it is reached from and the thing it works on. Unsure: `Other`.
+3. **Risk.** `screen_map.py risk shingan-ui "<module>" high|medium|low yes|no`. High: money, leave, approval, delete, personal data. Medium: other changes. Low: view only. `yes` means testing it creates records.
+4. **The user's list, if any.** Save it as `shingan-ui/modules.txt`, one `Name - what it does` per line. It only checks the map; it never adds a screen.
+5. **Check screen.** `screen_map.py plan shingan-ui` writes `modules-plan.md`. Show it in the check screen (`capture-web.md`, "Check screen"): the user approves, renames, merges, splits, reorders or skips. Apply changes with `module`, then record the yes with `screen_map.py approve shingan-ui "<module>" ...` in test order. With `attended: no`, or no answer, stop after the plan: no testing and no report.
+6. **Test** the approved modules in that order, with a short summary after each. A run of one module has `Charter: <module name>` in `report.md`.
+
+On a later run, record the screens again and run `plan`; it lists what changed. A new module needs a new approval.
+
+`coverage.md` needs a row for each screen of the tested modules, using the same screen name. The lint refuses an Android report with no map, no approval, a control with no result, or a screen with no row. A replay run is exempt.
+
 ## The 12 checks on a phone
 | Check | What to do on Android | Log name |
 |---|---|---|
@@ -37,7 +51,7 @@ Cards name the check as logged: `drive browser-back` (from `back-draft`), `drive
 
 They need `run_state.py answer shingan-ui backend_confirmed yes`. None of them taps a final button.
 
-For every Reviewed or Partly reviewed screen write one line in `coverage.md`, also on a Charter run:
+For every Reviewed or Partly reviewed screen write one line in `coverage.md`, also on a Charter run (as are the `Actions` and `Look` lines, `pass-workflow.md` Steps 2b and 2c):
 `Form <screen>: date order <v>; after expand <v>; heading <v>` where `<v>` is `ok`, `none` (nothing of that kind), `problem G-NNN` or `Not verified: <reason>`.
 - **date order:** pick an end date before the start date. Does the message say what is wrong and what is allowed?
 - **after expand:** open every expandable part and cause one error. Are the main button and the message still on the screen?

@@ -68,5 +68,7 @@ Reply: Go / narrow the scope / rule fixes
 A question the user does not answer counts as no. On staging, a final button is pressed only when `allow_records` is yes, `notify` is no and `shared` is no.
 With `attended: no`, show it in your output and go on at once: drafted rules stay `(guessed)`, no answer is saved, so no final button is pressed, and the report says so. With `attended: yes`, wait for the reply. There is no timeout. If the user narrows the scope, mark the dropped tasks `Blocked: not reached in this run` and set the run's end to `narrowed` when it finishes.
 
+On Android the check screen also holds the module plan (`drill-android.md`, "Screen map and module plan"), and testing needs the user's yes to it.
+
 ## After capture
 Update `coverage.md`. Then run the passes in `SKILL.md`. No pass captures again; if a pass needs something not captured, add it to the evidence folder through this step and log the action.
