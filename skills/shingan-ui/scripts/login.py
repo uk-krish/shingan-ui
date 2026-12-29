@@ -8,10 +8,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 import probe_page
 
+def allowed_only(state, allowed):
+    """Drop cookies and storage of any other host, so a redirect to production during sign-in is not kept."""
+    def ok(host): return probe_page.host_ok("http://%s/" % host, allowed=allowed) or any(a.endswith("." + host) for a in allowed)
+    return {"cookies": [c for c in state.get("cookies", []) if ok(c["domain"].lstrip("."))],
+            "origins": [o for o in state.get("origins", []) if probe_page.host_ok(o["origin"], allowed=allowed)]}
+
 def login(url, role, folder, seconds=600, headless=False, on_open=None):
     """Path of the saved session, or None when the host is not allowed or nothing was signed in."""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", role): raise ValueError("role: letters, digits, - and _ only")
-    if not probe_page.host_ok(url, allowed=probe_page.intake_hosts(os.path.join(folder, "x"))): return None
+    allowed = probe_page.intake_hosts(os.path.join(folder, "x"))
+    if not probe_page.host_ok(url, allowed=allowed): return None
     state, end = None, time.time() + seconds
     with sync_playwright() as p:
         b = p.chromium.launch(headless=headless); ctx = b.new_context(); page = ctx.new_page()
@@ -25,6 +32,7 @@ def login(url, role, folder, seconds=600, headless=False, on_open=None):
             except Exception: break
         try: b.close()
         except Exception: pass
+    state = state and allowed_only(state, allowed)
     if not state or not (state.get("cookies") or state.get("origins")): return None
     auth = os.path.join(folder, "auth"); os.makedirs(auth, mode=0o700, exist_ok=True)
     with open(os.path.join(auth, ".gitignore"), "w") as f: f.write("*\n")
@@ -36,4 +44,4 @@ def login(url, role, folder, seconds=600, headless=False, on_open=None):
 if __name__ == "__main__":
     if len(sys.argv) != 4: sys.exit(__doc__)
     path = login(*sys.argv[1:])
-    print("session saved: %s" % path if path else "nothing saved: the host is not local or staging, or no one signed in"); sys.exit(0 if path else 3)
+    print("session saved: %s (cookies were saved; this does not prove you were signed in)" % path if path else "nothing saved: the host is not local or staging, or no one signed in"); sys.exit(0 if path else 3)

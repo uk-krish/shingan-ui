@@ -8,7 +8,7 @@ formats), <name>-dom-<width>.json, <name>-headings.json, <name>-controls.json, <
 <name>-axe.json (axe-core WCAG rules, at 1280),
 <name>-console-network.log (console, failed requests, `otherhost <url>` for requests to a host that is not allowed, dead links) and appends lines to actions.log. Local and staging pages only."""
 import json, os, re, sys, time
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +28,8 @@ AXE_JS = """async () => (await axe.run(document, {runOnly: {type: 'tag', values:
 CHECKS_JS = open(os.path.join(HERE, "page-checks.js"), encoding="utf-8").read()
 LOOK_JS = """e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.textDecorationLine, s.boxShadow, s.borderColor, s.opacity, s.outlineStyle, s.outlineWidth].join('|'); }"""
 STATE_ROLES = [("button", "button,[role=button]"), ("link", "a[href]:not([role=button])"), ("input", "input:not([type=hidden]),select,textarea")]
-RISKY = re.compile(r"log-?(out|off)|sign-?(out|off)|exit|leave|delete|remove|destroy|unsubscribe|reset|cancel|archive|approve|reject|confirm|verify|activate|deactivate|toggle|publish|revoke|disable|mark-?read|impersonate|/api/", re.I)
+DESTRUCTIVE = re.compile(r"log-?(out|off)|sign-?(out|off)|exit|leave|delete|remove|destroy|unsubscribe|reset|cancel|archive|approve|reject|confirm|verify|activate|deactivate|toggle|publish|revoke|disable|mark-?read|impersonate", re.I)
+RISKY = re.compile(DESTRUCTIVE.pattern + "|/api/", re.I)
 
 def check_states(page):
     """Hover and keyboard focus on up to 3 controls per role: does the look change?"""
@@ -100,6 +101,31 @@ GATE = re.compile(r"/(log-?in|sign-?in|signin|auth|sso|session/new)\b", re.I)
 def is_gated(requested, final):
     """True when the page we asked for sent us to a login page instead."""
     return bool(GATE.search(urlparse(final).path)) and not GATE.search(urlparse(requested).path)
+
+HOP = "meta[name=shingan-hop]"
+
+def serve(route, allowed=()):
+    """Answer a read from the server, checking every redirect: the router is not asked again about a redirected request."""
+    r, url = route.request, route.request.url
+    try:
+        for _ in range(6):
+            resp = route.fetch(url=url, max_redirects=0)
+            to = resp.headers.get("location")
+            if not (300 <= resp.status < 400 and to): return route.fulfill(response=resp)
+            url = urljoin(url, to)
+            if not host_ok(url, allowed=allowed) or DESTRUCTIVE.search(url): break
+            if r.is_navigation_request():  # hand the next address back to the browser, so it is routed and the address bar is right
+                return route.fulfill(status=200, content_type="text/html", body='<meta name="shingan-hop"><script>location.replace(%s)</script>' % json.dumps(url).replace("<", "\\u003c"))
+        route.abort()
+    except Exception:
+        try: route.abort()
+        except Exception: pass
+
+def goto(page, url, **kw):
+    """page.goto that also waits out the redirects serve() replays."""
+    page.goto(url, **kw)
+    page.wait_for_function("() => !document.querySelector('%s')" % HOP, timeout=8000)
+    page.wait_for_load_state("load")
 
 def launch(p):
     try: return p.chromium.launch()

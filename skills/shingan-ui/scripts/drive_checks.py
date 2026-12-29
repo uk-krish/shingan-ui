@@ -4,9 +4,11 @@ Usage: python3 scripts/drive_checks.py <url> <evidence/module folder> <task id> 
 Form checks: refresh, invalid, empty-long, double-click, loading, server-error. List checks (a screen that fetches data): state-empty, state-error.
 A line ending [problem] needs a card (Found by: drive <check> <task> s<N>) or 'Drive <check>: ignored|checked, fine: <reason>' in coverage.md.
 Nothing that could write reaches the server: every POST, PUT, PATCH and DELETE is answered by this script, from the first load on.
+Web and shared workers are replaced by ones that do nothing.
 So no test record is made, and only the screen is proven; `result` still needs one real save by the agent.
 Needs Playwright 1.48 or later. Exit 3: login wall or redirect. Exit 4: host not allowed. Exit 5: nothing to check by script."""
 import argparse, json, os, sys
+from urllib.parse import urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 import probe_page
@@ -21,7 +23,11 @@ STATIC, READS = ("stylesheet", "image", "font", "script"), ("GET", "HEAD", "OPTI
 # A request sent while a page is being left (beacon, keepalive, or any send racing the browser's close) can reach the server
 # without the router seeing it. So, before any script of the page runs: beacon and keepalive become ordinary requests the
 # router does see, and once the page starts to leave, nothing but a read is sent at all.
-NO_LEAVING_SENDS = """(() => { const send = window.fetch.bind(window), Req = window.Request, reads = ['GET', 'HEAD', 'OPTIONS'];
+NO_LEAVING_SENDS = """(() => {
+  // workers can save and open sockets where the router cannot see: the page gets one that does nothing
+  const quiet = function () { const q = {postMessage() {}, addEventListener() {}, removeEventListener() {}, terminate() {}, start() {}, close() {}}; q.port = q; return q; };
+  for (const k of ['Worker', 'SharedWorker']) if (k in window) Object.defineProperty(window, k, {value: quiet, writable: false, configurable: false});
+  const send = window.fetch.bind(window), Req = window.Request, reads = ['GET', 'HEAD', 'OPTIONS'];
   let leaving = false;
   for (const e of ['beforeunload', 'pagehide', 'unload']) addEventListener(e, () => { leaving = true; }, true);
   addEventListener('pageshow', () => { leaving = false; }, true);
@@ -39,9 +45,12 @@ NO_LEAVING_SENDS = """(() => { const send = window.fetch.bind(window), Req = win
   XMLHttpRequest.prototype.send = function (b) { if (!(gone() && this.shinganWrite)) return xsend.call(this, b); };
 })();"""
 
+class Lost(Exception): pass
+
 FIND_FORM = """sel => { const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
-  for (const f of document.querySelectorAll(sel)) if ([...f.querySelectorAll(%s)].some(vis) && [...f.querySelectorAll(%s)].some(vis)) { f.setAttribute('data-shingan-form', ''); return true; }
-  return false; }""" % (json.dumps(FIELDS), json.dumps(BUTTON))
+  const other = f => sel === 'form' && (f.closest('header,nav,footer,[role=search]') || [...f.querySelectorAll(%s)].filter(vis).every(e => e.type === 'search'));
+  for (const f of document.querySelectorAll(sel)) if (!other(f) && [...f.querySelectorAll(%s)].some(vis) && [...f.querySelectorAll(%s)].some(vis)) { f.setAttribute('data-shingan-form', ''); return true; }
+  return false; }""" % (json.dumps(FIELDS), json.dumps(FIELDS), json.dumps(BUTTON))
 
 def _lines(page):
     """Visible text lines, without the ones that only say the page is still busy."""
@@ -83,7 +92,7 @@ def _run_folder(out):
         d = os.path.dirname(d)
     return os.path.abspath(out)
 
-def run(url, out, task, stage, storage_state=None, form="form"):
+def run(url, out, task, stage, storage_state=None, form="form", prefix=""):
     """Results by check name, or None when nothing could be checked (the reason is in actions.log)."""
     os.makedirs(out, exist_ok=True); allowed = probe_page.intake_hosts(out); run.code = 0
     def stop(why, code):
@@ -96,22 +105,23 @@ def run(url, out, task, stage, storage_state=None, form="form"):
         ctx.route_web_socket("**/*", lambda ws: None)  # a socket is answered here, never connected
         ctx.add_init_script(NO_LEAVING_SENDS)
         page = ctx.new_page()
-        writes, held, reads, mode = [], [], [], {"loading": True, "lists": None, "native": False}
+        writes, held, reads, landed, mode = [], [], [], [], {"loading": True, "lists": None, "native": False}
 
         def guard(route):
             r = route.request; ok = probe_page.host_ok(r.url, allowed=allowed)
             if r.method in READS and r.resource_type in STATIC and (mode["loading"] or (ok and not probe_page.RISKY.search(r.url))):
-                return route.continue_()
+                return probe_page.serve(route, allowed) if ok else route.continue_()
             if not ok: return route.abort()
             if mode["loading"]:
                 if r.method not in READS: return route.fulfill(status=200, content_type="application/json", body="{}")
                 if r.resource_type in ("fetch", "xhr"):
                     reads.append(r.url)
                     if mode["lists"]: return route.fulfill(status=mode["lists"], content_type="application/json", body="[]")
-                return route.continue_()
+                return probe_page.serve(route, allowed)
             if r.is_navigation_request():  # a native form submit: the page stays where it is
                 writes.append(r.url); mode["native"] = True; return route.fulfill(status=204)
-            if r.method not in READS or probe_page.RISKY.search(r.url):
+            if r.method in READS and probe_page.DESTRUCTIVE.search(r.url): return route.abort()
+            if r.method not in READS:
                 writes.append(r.url); held.append(route); return  # answered later, so the screen can be seen while it waits
             route.fulfill(status=200, content_type="application/json", body="{}")
         ctx.route("**/*", guard)
@@ -126,18 +136,24 @@ def run(url, out, task, stage, storage_state=None, form="form"):
 
         def open_page(lists=None):
             release(); mode.update(loading=True, lists=lists, native=False); reads.clear()
-            page.goto(url, wait_until="load")
+            probe_page.goto(page, url, wait_until="load")
             try: page.wait_for_load_state("networkidle", timeout=3000)
             except Exception: pass
             page.wait_for_timeout(200)
             found = page.evaluate(FIND_FORM, form)
             mode["loading"] = False; writes.clear()
+            if landed and (elsewhere() or found != landed[0]): raise Lost()
             return found
+
+        def elsewhere():
+            return (not probe_page.host_ok(page.url, allowed=allowed) or probe_page.is_gated(url, page.url)
+                    or urlparse(page.url).path.rstrip("/") != urlparse(url).path.rstrip("/"))
 
         try: has_form = open_page()
         except Exception as ex: b.close(); return stop("page did not load (%s)" % str(ex)[:80], 3)
-        if not probe_page.host_ok(page.url, allowed=allowed) or probe_page.is_gated(url, page.url):
-            b.close(); return stop("redirected to a login page or another host; nothing checked", 3)
+        landed.append(has_form)
+        if elsewhere():
+            b.close(); return stop("redirected to another screen, a login page or another host; nothing checked", 3)
         lists = bool(reads)
         if has_form and page.query_selector("[data-shingan-form] input[type=password]"): has_form = False  # a password is never typed
         if not has_form and not lists:
@@ -147,12 +163,15 @@ def run(url, out, task, stage, storage_state=None, form="form"):
         got = {}
         def log(check, problem, text):
             got[check] = {"problem": bool(problem), "writes": len(writes)}
-            probe_page.log_action(out, "%s s%s %s -> %s (scripted, server reply faked)%s" % (task, stage, check, text, " [problem]" if problem else ""))
+            probe_page.log_action(out, "%s%s s%s %s -> %s (scripted, server reply faked)%s" % (prefix, task, stage, check, text, " [problem]" if problem else ""))
         def skip(check, why):
             got[check] = {"skipped": why}
-            probe_page.log_action(out, "%s s%s skipped %s: %s" % (task, stage, check, why))
+            probe_page.log_action(out, "%s%s s%s skipped %s: %s" % (prefix, task, stage, check, why))
+        def button():
+            found = page.query_selector("[data-shingan-form]").query_selector_all(BUTTON)
+            return next((x for x in found if x.is_visible()), found[0])
         def click(times=1):
-            btn = page.query_selector("[data-shingan-form]").query_selector(BUTTON)
+            btn = button()
             for _ in range(times):
                 try: btn.click(timeout=1000, force=True, no_wait_after=True)  # a disabled button takes the click and does nothing
                 except Exception: pass
@@ -161,57 +180,61 @@ def run(url, out, task, stage, storage_state=None, form="form"):
         def filled():
             open_page(); n = _fill(page, _good); _choose(page); writes.clear(); return n
 
-        if has_form:
-            typed = filled(); before = [f.input_value() for f in _fields(page)]; warned.clear()
-            open_page(); kept = sum(1 for was, f in zip(before, _fields(page)) if was and f.input_value() == was)
-            had = sum(1 for was in before if was)
-            if not typed: skip("refresh", "no field took typed text")
-            else:
-                log("refresh", kept < had and "beforeunload" not in warned, "kept %d of %d typed fields after reload%s" % (kept, had, ", with a warning first" if "beforeunload" in warned else ""))
+        try:
+            if has_form:
+                typed = filled(); before = [f.input_value() for f in _fields(page)]; warned.clear()
+                open_page(); kept = sum(1 for was, f in zip(before, _fields(page)) if was and f.input_value() == was)
+                had = sum(1 for was in before if was)
+                if not typed: skip("refresh", "no field took typed text")
+                else:
+                    log("refresh", kept < had and "beforeunload" not in warned, "kept %d of %d typed fields after reload%s" % (kept, had, ", with a warning first" if "beforeunload" in warned else ""))
 
-            filled()
-            wrong = _fill(page, lambda k, f: BAD.get(k) or ("-1" if k == "number" and f.get_attribute("min") in ("0", "1") else None))
-            if not wrong: skip("invalid", "no field has a type with a known wrong value; try it by hand")
-            else:
-                seen = _state(page); writes.clear(); click()
-                said = _state(page) != seen or page.evaluate("() => !!document.querySelector(':user-invalid,[aria-invalid=true]')")
-                log("invalid", writes or not said, "wrong values: %d save request(s) sent, %s" % (len(writes), "the screen reacted" if said else "no message"))
+                filled()
+                wrong = _fill(page, lambda k, f: BAD.get(k) or ("-1" if k == "number" and f.get_attribute("min") in ("0", "1") else None))
+                if not wrong: skip("invalid", "no field has a type with a known wrong value; try it by hand")
+                else:
+                    seen = _state(page); off = button().is_disabled(); writes.clear(); click()
+                    said = off or _state(page) != seen or page.evaluate("() => !!document.querySelector(':user-invalid,[aria-invalid=true]')")
+                    log("invalid", writes or not said, "wrong values: %d save request(s) sent, %s" % (len(writes), "the screen reacted" if said else "no message"))
 
-            open_page(); _fill(page, lambda k, f: ""); seen = _state(page); writes.clear(); click()
-            said = _state(page) != seen or page.evaluate("() => !!document.querySelector(':user-invalid,[aria-invalid=true]')")
-            empty = len(writes); silent = not writes and not said
-            filled(); _fill(page, lambda k, f: "x" * 5000 if k in ("text", "search", "textarea") or f.evaluate("e => e.tagName") == "TEXTAREA" else None)
-            writes.clear(); click()
-            wide = page.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1")
-            log("empty-long", empty or silent or wide, "empty fields: %d save request(s) sent%s; 5000 characters: %s" % (empty, ", no message" if silent else "", "the page scrolls sideways" if wide else "the layout holds"))
+                open_page(); _fill(page, lambda k, f: ""); seen = _state(page); off = button().is_disabled(); writes.clear(); click()
+                said = off or _state(page) != seen or page.evaluate("() => !!document.querySelector(':user-invalid,[aria-invalid=true]')")
+                empty = len(writes); silent = not writes and not said
+                filled(); long = _fill(page, lambda k, f: "x" * 5000 if k in ("text", "search", "textarea") or f.evaluate("e => e.tagName") == "TEXTAREA" else None)
+                writes.clear(); click()
+                wide = page.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1")
+                log("empty-long", empty or silent or wide, "empty fields: %d save request(s) sent%s; 5000 characters: %s" % (empty, ", no message" if silent else "", "not tried, no text field" if not long else "the page scrolls sideways" if wide else "the layout holds"))
 
-            filled(); release(); click(2)
-            if not writes: skip("double-click", "the filled form sent nothing")
-            else: log("double-click", len(writes) > 1, "%d save request(s) for two clicks" % len(writes))
+                filled(); release(); click(2)
+                if not writes: skip("double-click", "the filled form sent nothing")
+                else: log("double-click", len(writes) > 1, "%d save request(s) for two clicks" % len(writes))
 
-            filled(); start, seen = _lines(page), _state(page); click()
-            if not writes or mode["native"]:
-                why = "the filled form sent nothing" if not writes else "native form submit; the browser shows its own progress"
-                skip("loading", why); skip("server-error", why)
-            else:
-                changed = _state(page) != seen; busy = _lines(page)
-                page.screenshot(path=os.path.join(out, "%s-s%s-loading.png" % (task, stage)))
-                log("loading", not changed, "slow reply: %s" % ("the screen changed" if changed else "nothing on screen changed"))
-                release(500); page.wait_for_timeout(500)
-                new = _lines(page) - start - busy
-                page.screenshot(path=os.path.join(out, "%s-s%s-server-error.png" % (task, stage)))
-                log("server-error", not new, "error 500 reply: %s" % ("a new message appeared" if new else "no message"))
+                filled(); start, seen = _lines(page), _state(page); click()
+                if not writes or mode["native"]:
+                    why = "the filled form sent nothing" if not writes else "native form submit; the browser shows its own progress"
+                    skip("loading", why); skip("server-error", why)
+                else:
+                    changed = _state(page) != seen; busy = _lines(page)
+                    page.screenshot(path=os.path.join(out, "%s-s%s-loading.png" % (task, stage)))
+                    log("loading", not changed, "slow reply: %s" % ("the screen changed" if changed else "nothing on screen changed"))
+                    release(500); page.wait_for_timeout(500)
+                    new = _lines(page) - start - busy
+                    page.screenshot(path=os.path.join(out, "%s-s%s-server-error.png" % (task, stage)))
+                    log("server-error", not new, "error 500 reply: %s" % ("a new message appeared" if new else "no message"))
 
-        if lists:
-            open_page(); normal = _lines(page)
-            for check, status, what in (("state-empty", 200, "empty list reply"), ("state-error", 500, "error 500 list reply")):
-                open_page(lists=status); new = _lines(page) - normal
-                page.screenshot(path=os.path.join(out, "%s-s%s-%s.png" % (task, stage, check)))
-                writes.clear(); log(check, not new, "%s: %s" % (what, "a message appeared" if new else "no message"))
+            if lists:
+                open_page(); normal = _lines(page)
+                for check, status, what in (("state-empty", 200, "empty list reply"), ("state-error", 500, "error 500 list reply")):
+                    open_page(lists=status); new = _lines(page) - normal
+                    page.screenshot(path=os.path.join(out, "%s-s%s-%s.png" % (task, stage, check)))
+                    writes.clear(); log(check, not new, "%s: %s" % (what, "a message appeared" if new else "no message"))
+
+        except Lost: stop("the screen did not come back the same on a later load; the remaining checks were not run", 5)
 
         release(); page.goto("about:blank"); page.wait_for_timeout(200); b.close()  # leave the page while the router is still in place
+    if prefix: return got
     with open(os.path.join(_run_folder(out), "drive-commands.jsonl"), "a", encoding="utf-8") as f:
-        f.write(json.dumps({"url": url, "out": os.path.relpath(out, _run_folder(out)), "task": task, "stage": str(stage), "state": storage_state, "form": form}) + "\n")
+        f.write(json.dumps({"url": url, "out": os.path.relpath(out, _run_folder(out)), "task": task, "stage": str(stage), "state": storage_state and os.path.abspath(storage_state), "form": form}) + "\n")
     return got
 
 def main(argv):

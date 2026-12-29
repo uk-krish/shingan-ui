@@ -22,7 +22,9 @@ def replay(folder):
         call = calls.get(key)
         if not call: out.append((row["id"], "Not replayed: no kept drive_checks call for %s s%s" % key)); continue
         where = os.path.join(folder, call["out"])
-        if key not in ran: ran[key] = drive_checks.run(call["url"], where, key[0], key[1], call["state"], call["form"])
+        if call["state"] and not os.path.exists(call["state"]):
+            out.append((row["id"], "Not replayed: the saved session %s is gone; run login.py again" % call["state"])); continue
+        if key not in ran: ran[key] = drive_checks.run(call["url"], where, key[0], key[1], call["state"], call["form"], prefix="replay ")
         got = (ran[key] or {}).get(check)
         if not got or "skipped" in got:
             out.append((row["id"], "Not replayed: %s" % (got["skipped"] if got else "the check could not run, see actions.log"))); continue

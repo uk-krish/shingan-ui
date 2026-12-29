@@ -57,7 +57,9 @@ def capture(url, out, name, storage_state=None):
         b = probe_page.launch(p); ctx = b.new_context(viewport={"width": 1280, "height": 900}, storage_state=storage_state); page = ctx.new_page()
         def guard(route):  # a redirect or a click never loads a page on another host
             r = route.request
-            if r.is_navigation_request() and not probe_page.host_ok(r.url, allowed=allowed): return route.abort()
+            if not r.is_navigation_request(): return route.continue_()
+            if not probe_page.host_ok(r.url, allowed=allowed): return route.abort()
+            if r.method == "GET": return probe_page.serve(route, allowed)
             route.continue_()
         ctx.route("**/*", guard)
         def left():
@@ -65,7 +67,7 @@ def capture(url, out, name, storage_state=None):
             if probe_page.host_ok(page.url, allowed=allowed) and not probe_page.is_gated(url, page.url): return False
             probe_page.log_action(out, "NOT VERIFIED %s: redirected to %s; the variants of this screen were not compared" % (url, probe_page.clean(page.url))); return True
         def load():
-            try: page.goto(url, wait_until="networkidle"); page.wait_for_timeout(300)
+            try: probe_page.goto(page, url, wait_until="networkidle"); page.wait_for_timeout(300)
             except Exception as ex:
                 probe_page.log_action(out, "NOT VERIFIED %s: page did not load (%s)" % (url, str(ex)[:80])); return False
             return not left()
