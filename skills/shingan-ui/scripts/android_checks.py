@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live checks on what android_device.py captured: a uiautomator dump (XML) and screenshots.
 touch_target and no_label read the dump; pressed_corners compares a normal and a pressed screenshot of one control."""
-import re
+import html, re
 import xml.etree.ElementTree as ET
 
 def _bounds(node):
@@ -108,7 +108,9 @@ def find_label(dump_xml, label):
     for n in re.findall(r"<node\b[^>]*>", dump_xml):
         t = re.search(r'\btext="([^"]*)"', n); c = re.search(r'content-desc="([^"]*)"', n)
         h = re.search(r'\bhint="([^"]*)"', n)  # a filled text field is known by its hint
-        if label in ((t.group(1) if t else ""), (c.group(1) if c else ""), (h.group(1) if h else "")):
+        values = [x.group(1) if x else "" for x in (t, c, h)]
+        flat = [" ".join(html.unescape(v).split()) for v in values]  # as screen_map lists it: unescaped, one line, cut at 40
+        if label in values or (label and any(label in (v, v[:40].strip()) for v in flat)):
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
             if b: hits.append(('clickable="true"' in n, tuple(map(int, b.groups()))))
     if not hits: return None

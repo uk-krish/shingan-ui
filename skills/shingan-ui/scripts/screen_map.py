@@ -38,7 +38,10 @@ def controls(xml):
         if n.get("class", "").endswith("EditText") or n.get("hint"): continue
         t = next((x.get("text") or x.get("content-desc") for x in n.iter("node") if (x.get("text") or x.get("content-desc") or "").strip()), "")
         l, top, r, b = ck._bounds(n)
-        out.append(" ".join(t.split())[:40] or "unnamed at %d,%d" % ((l + r) // 2, (top + b) // 2))
+        name = " ".join(t.split())[:40].strip() or "unnamed at %d,%d" % ((l + r) // 2, (top + b) // 2)
+        k, label = 1, name
+        while label in out: k += 1; label = "%s (%d)" % (name, k)
+        out.append(label)
     return out
 
 def see(d, folder, screen, role=None):
@@ -55,7 +58,7 @@ def see(d, folder, screen, role=None):
     for c in controls(xml):
         if c in s["controls"]: continue
         if c in m["everywhere"]: s["controls"][c] = m["everywhere"][c]
-        else: s["controls"][c] = {"skipped": "final button, not pressed"} if FINAL.search(c) else {}
+        else: s["controls"][c] = {"skipped": "final button, not pressed"} if FINAL.fullmatch(c) else {}
     why = ck.empty_tree_reason(xml)
     if why: s["no_tree"] = why
     _save(folder, m)
@@ -112,7 +115,7 @@ def user_list(folder):
     try:
         with open(_file(folder, "modules.txt"), encoding="utf-8") as f: lines = f.read().splitlines()
     except FileNotFoundError: return []
-    names = [re.split(r"\s+[-–]\s+|:", l.strip().lstrip("-*• ").strip(), maxsplit=1)[0].strip() for l in lines]
+    names = [re.split(r"\s+[-–—]\s+|:", re.sub(r"^\s*(?:\d+[.)]|[-*•])\s*", "", l).strip(), maxsplit=1)[0].strip() for l in lines]
     return [n for n in names if n and not n.startswith("#")]
 
 def plan(folder):
@@ -140,6 +143,8 @@ def plan(folder):
     if a:
         old = {s for v in a["screens"].values() for s in v}
         changes = ["- new screen: %s" % s for s in m["screens"] if s not in old] + ["- screen gone: %s" % s for s in sorted(old - set(m["screens"]))]
+        was = {s: mod for mod, v in a["screens"].items() for s in v}
+        changes += ["- moved: %s, from %s to %s" % (n, was[n], s["module"] or "Other") for n, s in m["screens"].items() if n in was and was[n] != (s["module"] or "Other")]
         out += ["", "## Changes since the approved plan"] + (changes or ["- none"])
     text = "\n".join(out) + "\n"
     atomic_write(_file(folder, "modules-plan.md"), text)

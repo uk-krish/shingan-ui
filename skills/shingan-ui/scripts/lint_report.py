@@ -550,12 +550,13 @@ def proof_problems(cov, card_list, focused=False):
 
 OWNER_RULE = re.compile(r"\brule (T-\d+|APP) #\d+", re.I)
 
-def replay_or_responsive(report, run):
-    return bool(re.search(r"^Charter: replay", report, re.M | re.I)) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
+def replay_or_responsive(folder, report, run):
+    replay = re.search(r"^Charter: replay of earlier findings", report, re.M | re.I) and os.path.exists(os.path.join(folder, "previous-findings.csv"))
+    return bool(replay) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
 
 def map_problems(folder, cov, report, run):
     """Android: the app was mapped, the user approved a module plan, and each approved screen has an answer in coverage.md."""
-    if replay_or_responsive(report, run): return []
+    if replay_or_responsive(folder, report, run): return []
     def data(name):
         try:
             with open(os.path.join(folder, name), encoding="utf-8") as f: return json.load(f)
@@ -574,16 +575,18 @@ def map_problems(folder, cov, report, run):
     approved, skipped = a["approved"], a.get("skipped", [])
     new = sorted({s["module"] for s in screens.values() if s.get("module")} - set(approved) - set(skipped))
     out += ["modules.json: module %s was not in the approved plan; show the changes and approve again" % x for x in new]
+    seen = a.get("screens", {})
+    out += ["modules.json: screen '%s' under %s was not in the approved plan; show the changes and approve again" % (n, s["module"])
+            for n, s in screens.items() if s.get("module") in set(approved) | set(skipped) and n not in seen.get(s["module"], [])]
     ch = re.search(r"^Charter: (.+?)\s*$", report, re.M)
     target = ch.group(1).lower() if ch else None
     if target and target in (x.lower() for x in skipped): return out + ["report.md: Charter names %s, which the user did not approve" % ch.group(1)]
     named = [x for x in approved if x.lower() == target]
-    # shortcut: a Charter that names one task, not a module, has no screen list to check; tie tasks to modules when that is needed
-    wanted = named if target else approved
+    wanted = named or approved  # a Charter that names no module narrows nothing
     answered = set()
     for line in cov.splitlines():
         cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
-        if line.startswith("|") and len(cells) == 4 and cells[2] in ("Reviewed", "Partly reviewed", "Sampled", "Not verified"): answered.add(cells[1])
+        if line.startswith("|") and len(cells) == 4 and cells[2] in ("Reviewed", "Partly reviewed", "Sampled", "Not verified"): answered.add(cells[1].replace("\\|", "|"))
     for name, s in screens.items():
         if s.get("module") in wanted and name not in answered:
             out.append("coverage.md: screen '%s' of the approved module %s needs a row saying Reviewed, Partly reviewed, Sampled or Not verified" % (name, s["module"]))
@@ -693,7 +696,7 @@ def lint(folder):
         if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list]) + layout_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         focused = bool(re.search(r"^Charter: \S", rtext, re.M)) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
         if not web:  # on Android a module run is a Charter run, and it still has to say what is missing
-            focused = replay_or_responsive(rtext or "", run)
+            focused = replay_or_responsive(folder, rtext or "", run)
             problems += map_problems(folder, _read(os.path.join(folder, "coverage.md")) or "", rtext or "", run)
         problems += proof_problems(_read(os.path.join(folder, "coverage.md")), card_list, focused)
         if web: problems += coverage_log_problems(_read(os.path.join(folder, "coverage.md")) or "", _logs(folder))

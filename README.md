@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.17.0-2563eb)
+![version](https://img.shields.io/badge/version-2.18.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -359,6 +359,7 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
+| **2.18.0** | Android: screen map and module plan from the app, user approval before testing, report check for unmapped or untested screens |
 | **2.17.0** | Android: Back-draft, empty-search and main-button scripts; required form lines; raw values; owner questions |
 | **2.16.2** | The user can name the word that marks test records |
 | **2.16.1** | variants.py no longer lets a choice save anything on the server |

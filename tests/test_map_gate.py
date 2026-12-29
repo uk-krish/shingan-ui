@@ -8,11 +8,13 @@ COV = H.DEFAULTS["coverage.md"]
 REP = H.DEFAULTS["report.md"]
 LOG = "10:00:00 adb shell am start -n com.demo/.Main\n"
 
-def run(report=REP, cov=COV, screens=None, approved=("Patients",), skipped=()):
+def run(report=REP, cov=COV, screens=None, approved=("Patients",), skipped=(), saved=None, previous=False):
     screens = screens if screens is not None else {"New patient": {"module": "Patients", "roles": [], "dump": "evidence/map/a.xml", "controls": {"Back": {"to": "New patient"}}}}
     f = H.make_report(tempfile.mkdtemp(), **{"report.md": report, "coverage.md": cov, "evidence/map/a.xml": "<hierarchy/>",
         "screens.json": json.dumps({"screens": screens, "risks": {}, "everywhere": {}}) if screens else None,
-        "modules.json": json.dumps({"approved": list(approved), "skipped": list(skipped), "screens": {m: [n for n, s in screens.items() if s["module"] == m] for m in approved}}) if approved and screens else None})
+        "modules.json": json.dumps({"approved": list(approved), "skipped": list(skipped), "screens": {m: [n for n, s in screens.items() if s["module"] == m] for m in list(approved) + list(skipped)}}) if approved and screens else None})
+    if saved: open(os.path.join(f, "modules.json"), "w").write(json.dumps(saved))
+    if previous: open(os.path.join(f, "previous-findings.csv"), "w").write("ID\n")
     return "\n".join(lint_report.map_problems(f, cov, report, {"answers": {}}))
 
 def charter(t): return REP.replace("Skill:", "Charter: %s\nSkill:" % t, 1)
@@ -38,7 +40,7 @@ class Gate(unittest.TestCase):
     def test_a_module_found_after_approval_is_not_approved(self):
         two = screen(); two["Attendance"] = dict(two["New patient"], module="Attendance")
         self.assertIn("Attendance was not in the approved plan", run(screens=two, report=charter("Patients")))
-    def test_a_replay_is_exempt(self): self.assertEqual(run(report=charter("replay of earlier findings"), screens={}), "")
+    def test_a_replay_is_exempt(self): self.assertEqual(run(report=charter("replay of earlier findings"), screens={}, previous=True), "")
 
 class Lint(unittest.TestCase):
     def test_android_reports_are_gated_and_web_reports_are_not(self):
@@ -49,7 +51,7 @@ class Lint(unittest.TestCase):
         cov = "\n".join(l for l in COV.splitlines() if not l.startswith(("Actions ", "Look "))) + "\n"
         a = H.make_report(tempfile.mkdtemp(), **{"evidence/main/actions.log": LOG, "report.md": charter("Patients"), "coverage.md": cov})
         self.assertIn("Actions New patient", "\n".join(lint_report.lint(a)))
-        r = H.make_report(tempfile.mkdtemp(), **{"evidence/main/actions.log": LOG, "report.md": charter("replay of earlier findings"), "coverage.md": cov})
+        r = H.make_report(tempfile.mkdtemp(), **{"evidence/main/actions.log": LOG, "report.md": charter("replay of earlier findings"), "coverage.md": cov, "previous-findings.csv": "ID\n"})
         self.assertNotIn("Actions New patient", "\n".join(lint_report.lint(r)))
 
 class Prune(unittest.TestCase):
