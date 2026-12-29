@@ -47,6 +47,13 @@ NO_LEAVING_SENDS = """(() => {
 
 class Lost(Exception): pass
 
+def shield(ctx):
+    """Close the ways to the server the router cannot see. False when this Playwright cannot block WebSockets."""
+    if not hasattr(ctx, "route_web_socket"): return False
+    ctx.route_web_socket("**/*", lambda ws: None)  # a socket is answered here, never connected
+    ctx.add_init_script(NO_LEAVING_SENDS)
+    return True
+
 FIND_FORM = """sel => { const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
   const other = f => sel === 'form' && (f.closest('header,nav,footer,[role=search]') || [...f.querySelectorAll(%s)].filter(vis).every(e => e.type === 'search'));
   for (const f of document.querySelectorAll(sel)) if (!other(f) && [...f.querySelectorAll(%s)].some(vis) && [...f.querySelectorAll(%s)].some(vis)) { f.setAttribute('data-shingan-form', ''); return true; }
@@ -101,9 +108,7 @@ def run(url, out, task, stage, storage_state=None, form="form", prefix=""):
     with sync_playwright() as p:
         b = probe_page.launch(p)
         ctx = b.new_context(viewport={"width": 1280, "height": 900}, storage_state=storage_state, service_workers="block")
-        if not hasattr(ctx, "route_web_socket"): b.close(); return stop("Playwright is older than 1.48 and cannot block WebSockets; nothing checked", 5)
-        ctx.route_web_socket("**/*", lambda ws: None)  # a socket is answered here, never connected
-        ctx.add_init_script(NO_LEAVING_SENDS)
+        if not shield(ctx): b.close(); return stop("Playwright is older than 1.48 and cannot block WebSockets; nothing checked", 5)
         page = ctx.new_page()
         writes, held, reads, landed, mode = [], [], [], [], {"loading": True, "lists": None, "native": False}
 

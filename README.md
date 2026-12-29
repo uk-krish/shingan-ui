@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.16.0-2563eb)
+![version](https://img.shields.io/badge/version-2.16.1-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -359,6 +359,7 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
+| **2.16.1** | variants.py no longer lets a choice save anything on the server |
 | **2.16.0** | Sign in once with login.py (you type the password, the scripts keep the session); replay.py reruns the scripted checks behind earlier findings and says Fixed, Still open or Not replayed. |
 | **2.15.0** | Scripted checks: drive_checks.py proves refresh, bad input, double click, loading, server error and empty or failed lists without saving anything, and writes its own log lines; axe-core checks WCAG rules on every captured page. |
 | **2.14.1** | Fixes: the variants script stops when a screen redirects to another host or a login page; the old report is copied before the new one is written. |

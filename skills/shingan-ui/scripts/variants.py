@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Open every option of a chooser on a screen and compare the form each one shows.
 Usage: python3 scripts/variants.py <url> <evidence/module folder> <screen name>
-A chooser is a dropdown, a group of radio buttons or a row of tabs with 2 to 8 options. Nothing is submitted or saved.
+A chooser is a dropdown, a group of radio buttons or a row of tabs with 2 to 8 options. Nothing is submitted or saved: every POST, PUT, PATCH and DELETE is answered by this script.
+An app that reads its data by POST shows nothing for those parts.
 Writes <screen>-variants.json (a list of fields only some options show) and logs `variants <screen>: C choosers, G differ`.
 A difference may be on purpose (Sick leave may need no document), so compare_styles.py lists it for the agent to judge."""
 import json, os, re, sys
@@ -48,19 +49,26 @@ def gaps(sigs):
 
 def capture(url, out, name, storage_state=None):
     from playwright.sync_api import sync_playwright  # here, not at the top: Android and compare_styles.py need only gaps()
-    import probe_page
+    import probe_page, drive_checks
     os.makedirs(out, exist_ok=True); allowed = probe_page.intake_hosts(out)
     if not probe_page.host_ok(url, allowed=allowed):
         probe_page.log_action(out, "NOT VERIFIED %s: not a local or staging host; nothing captured" % url); return None
-    found, choosers = [], 0
+    found, choosers, writes = [], 0, []
     with sync_playwright() as p:
-        b = probe_page.launch(p); ctx = b.new_context(viewport={"width": 1280, "height": 900}, storage_state=storage_state); page = ctx.new_page()
-        def guard(route):  # a redirect or a click never loads a page on another host
+        b = probe_page.launch(p); ctx = b.new_context(viewport={"width": 1280, "height": 900}, storage_state=storage_state, service_workers="block")
+        if not drive_checks.shield(ctx):
+            b.close(); probe_page.log_action(out, "NOT VERIFIED %s: Playwright is older than 1.48 and cannot block WebSockets; nothing captured" % url); return None
+        page = ctx.new_page()
+        def guard(route):  # reads reach allowed hosts, so an option can fetch its fields; writes never leave this script
             r = route.request
-            if not r.is_navigation_request(): return route.continue_()
-            if not probe_page.host_ok(r.url, allowed=allowed): return route.abort()
-            if r.method == "GET": return probe_page.serve(route, allowed)
-            route.continue_()
+            if r.method not in drive_checks.READS:
+                writes.append(r.url)
+                if r.is_navigation_request(): return route.fulfill(status=204)  # a form post: the page stays
+                return route.fulfill(status=200, content_type="application/json", body="{}")
+            if not probe_page.host_ok(r.url, allowed=allowed):  # another host: only its styles, fonts, images and scripts
+                return route.continue_() if r.resource_type in drive_checks.STATIC else route.abort()
+            if r.resource_type not in drive_checks.STATIC and probe_page.DESTRUCTIVE.search(r.url) and not r.is_navigation_request(): return route.abort()
+            probe_page.serve(route, allowed)
         ctx.route("**/*", guard)
         def left():
             """True when the browser is no longer on the screen we were asked about: another host or a login page."""
@@ -85,9 +93,10 @@ def capture(url, out, name, storage_state=None):
                 if left(): b.close(); return None
                 sigs[o["text"] or str(j)] = set(page.evaluate(SIGNATURE_JS, skip))
             found += [dict(g, chooser=c["label"]) for g in gaps(sigs)]
-        b.close()
+        page.goto("about:blank"); page.wait_for_timeout(200); b.close()
     with open(os.path.join(out, "%s-variants.json" % name), "w", encoding="utf-8") as f: json.dump(found, f, indent=1, ensure_ascii=False)
     probe_page.log_action(out, "variants %s: %d choosers, %d differ" % (name, choosers, len({(g["chooser"], g["field"]) for g in found})))
+    if writes: probe_page.log_action(out, "variants %s: %d writes blocked (answered by the script, nothing saved)" % (name, len(writes)))
     return found
 
 if __name__ == "__main__":
