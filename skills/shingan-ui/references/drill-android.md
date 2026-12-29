@@ -24,6 +24,26 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 | search-back | Type in a search field, open a result, `back()`. Is the search kept? | `search-back` |
 | resize | `with_rotation(fn)`: landscape for one screenshot. Phone and tablet sizes are in A4. | `resize` or `rotate` |
 
+## Scripted checks and required form lines (2.17.0)
+Run these from the screen itself. Each writes its own log line; a line ending `[problem]` needs a card (`Found by: drive <check> T-NN sN`) or `Drive <check>: ignored|checked, fine: <reason>` in `coverage.md`.
+
+| When | Command |
+|---|---|
+| Every form with a text field | `python3 scripts/android_drive.py back-draft shingan-ui <task> <stage> --field "<label>" --open "<tap that reopens>"` |
+| Every search box | `python3 scripts/android_drive.py search-empty shingan-ui <task> <stage> --field "<label>"` |
+| After a list expands or an error appears | `python3 scripts/android_drive.py main-button shingan-ui <task> <stage> --field "<button text>"` |
+
+They need `run_state.py answer shingan-ui backend_confirmed yes`. None of them taps a final button.
+
+For every Reviewed or Partly reviewed screen write one line in `coverage.md`, also on a Charter run:
+`Form <screen>: date order <v>; after expand <v>; heading <v>` where `<v>` is `ok`, `none` (nothing of that kind), `problem G-NNN` or `Not verified: <reason>`.
+- **date order:** pick an end date before the start date. Does the message say what is wrong and what is allowed?
+- **after expand:** open every expandable part and cause one error. Are the main button and the message still on the screen?
+- **heading:** switch every tab or view. Does the heading still name what is shown?
+
+A `probe` line that counts raw values (timestamps with `T` and `Z`, `CODE_NAMES`, ALL-CAPS states) needs a card (`Found by: raw-values`) or `Raw values: ignored|checked, fine: <reason>`.
+Put doubts only the owner can settle (a business rule, an intended default) under `## Questions for the owner` in `report.md`; write `None` when there are none. They are not findings.
+
 ## Runtime errors and permissions (read-only)
 - At the end of each task and at the end of the run, call `d.logcat_errors("<package>")`. It reads the error lines since `connect()` that show a crash, an ANR or a dead process, and logs `logcat N error lines`. It never clears the log. If it shows errors, write a card with `Found by: logcat`, or the line `Logcat: ignored|checked, fine: <reason>` in `coverage.md`. If the phone gives no logcat, write `Logcat: Not verified: <reason>`. The lint refuses an Android run with none of these.
 - `d.permissions("<package>")` lists the permissions the app asks for and which runtime ones are granted. It changes nothing. Put the result in `environment.md`. Testing a denied permission is not done: it would change the phone.

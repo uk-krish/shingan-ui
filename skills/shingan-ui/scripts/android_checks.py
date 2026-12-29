@@ -67,6 +67,13 @@ def lowercase_labels(dump_xml):
     return [dict(check="lowercase_label", text=t[:40]) for t in sorted(texts(dump_xml))
             if re.match(r"[a-z]", t) and len(t) >= 3 and not t[1].isupper() and not re.search(r"[@/]", t)]
 
+RAW = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d|^[A-Z]+(_[A-Z0-9]+)+$|^[A-Z]{6,}$")
+
+def raw_values(dump_xml):
+    """Machine values shown to people: ISO timestamps, CODE_NAMES and ALL-CAPS states. Buttons are left out; the agent judges the rest."""
+    buttons = {(n.get("text") or n.get("content-desc") or "").strip() for n in _clickable(dump_xml)}
+    return [dict(check="raw_value", text=t[:40]) for t in sorted(texts(dump_xml) - buttons) if RAW.search(t)]
+
 def _differs(a, b, tol=40): return sum(abs(x - y) for x, y in zip(a[:3], b[:3])) > tol
 
 def pressed_corners(normal_png, pressed_png, bounds):
@@ -95,11 +102,12 @@ def empty_tree_reason(dump_xml):
 
 
 def find_label(dump_xml, label):
-    """Centre (x, y) of the first node whose text or content-desc equals label (clickable nodes first), or None."""
+    """Centre (x, y) of the first node whose text, content-desc or hint equals label (clickable nodes first), or None."""
     hits = []
     for n in re.findall(r"<node\b[^>]*>", dump_xml):
         t = re.search(r'\btext="([^"]*)"', n); c = re.search(r'content-desc="([^"]*)"', n)
-        if label in ((t.group(1) if t else ""), (c.group(1) if c else "")):
+        h = re.search(r'\bhint="([^"]*)"', n)  # a filled text field is known by its hint
+        if label in ((t.group(1) if t else ""), (c.group(1) if c else ""), (h.group(1) if h else "")):
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
             if b: hits.append(('clickable="true"' in n, tuple(map(int, b.groups()))))
     if not hits: return None

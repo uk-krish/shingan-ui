@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Lint a shingan-ui report folder. Exit 0 if clean, 1 with a list of problems."""
-import csv, json, os, re, sys
+import glob, csv, json, os, re, sys
 from urllib.parse import urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I hides this folder; ledger.py and run_state.py live here
 
@@ -346,8 +346,29 @@ def layout_problems(folder, texts, card_bodies):
     """Android: probe lines that count cut-off text or double titles (layout), or lowercase labels (labels), and variants lines that differ."""
     return (_card_gate(folder, texts, card_bodies, r"\bprobe .*: .*\b[1-9]\d* (cut-off|double titles)", "layout", "Layout", "a probe line counts cut-off text or double titles")
             + _card_gate(folder, texts, card_bodies, r"\bprobe .*: .*\b[1-9]\d* lowercase labels", "labels", "Labels", "a probe line counts lowercase labels")
+            + _card_gate(folder, texts, card_bodies, r"\bprobe .*: .*\b[1-9]\d* raw values", "raw-values", "Raw values", "a probe line counts raw values such as timestamps or codes")
             + _card_gate(folder, texts, card_bodies, r"\bvariants .*: \d+ options, [1-9]\d* differ", "variants", "Variants", "a variants line shows fields that only some options have")
             + _card_gate(folder, texts, card_bodies, r"\byears .*: \d{4} to \d{4}", "years", "Years", "a years line gives the range of a year list; judge it by what the field is for"))
+
+FORM_PARTS = ("date order", "after expand", "heading")
+
+def android_form_problems(folder, cov, report, card_list):
+    """Android: each reviewed screen says what happened on three checks an agent tends to skip, and business doubts are listed."""
+    out, ids = [], {c[0] for c in card_list}
+    if not re.search(r"^## Questions for the owner\s*$", report, re.M): out.append("report.md: missing section '## Questions for the owner' (write None when there are none)")
+    lines = []
+    for screen in reviewed_screens(cov):
+        m = re.search(r"^Form %s: ([^\n]*)" % re.escape(screen), cov, re.M)
+        if not m: out.append("coverage.md: needs a line 'Form %s: date order ...; after expand ...; heading ...' (each: ok, none, problem G-NNN or Not verified: <reason>)" % screen); continue
+        lines.append(m.group(1))
+        for part in FORM_PARTS:
+            v = re.search(r"\b%s (ok\b|none\b|problem (G-\d+)|Not verified: \S)" % part, m.group(1))
+            if not v: out.append("coverage.md: Form %s: '%s' needs ok, none, problem G-NNN or Not verified: <reason>" % (screen, part))
+            elif v.group(2) and v.group(2) not in ids: out.append("coverage.md: Form %s: %s has no card" % (screen, v.group(2)))
+    dated = any(re.search(r'"(from|start) date', t, re.I) and re.search(r'"(to|end) date', t, re.I)
+                for t in (_read(f) or "" for f in glob.glob(os.path.join(folder, "evidence", "**", "*.xml"), recursive=True)))
+    if dated and lines and all("date order none" in l for l in lines): out.append("coverage.md: a screen has a start date and an end date, so 'date order none' is not true; try the end before the start")
+    return out
 
 def drive_problems(folder, texts, card_bodies):
     """A scripted check line ending [problem] needs a card (Found by: drive <check>) or a reason."""
@@ -629,7 +650,7 @@ def lint(folder):
         problems += result_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         problems += round_problems(folder, rtext)
         problems += drive_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
-        if not web: problems += role_problems(folder)
+        if not web: problems += role_problems(folder) + android_form_problems(folder, _read(os.path.join(folder, "coverage.md")) or "", rtext or "", card_list)
         if not web: problems += logcat_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list]) + layout_problems(folder, [rtext, _read(os.path.join(folder, "coverage.md"))], [c[1] for c in card_list])
         focused = bool(re.search(r"^Charter: \S", rtext, re.M)) or ((run or {}).get("answers") or {}).get("responsive_only") == "yes"
         problems += proof_problems(_read(os.path.join(folder, "coverage.md")), card_list, focused)

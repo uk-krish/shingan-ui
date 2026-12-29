@@ -21,7 +21,7 @@ shingan-ui/
 ```
 # Gap report: <app>
 Run: <date> · <URL> · commit <short hash> · <source and live app | source only | live app only> · <Basic | Deep | Deep Drill>
-Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.16.2>
+Skill: shingan-ui <the text in skills/shingan-ui/VERSION, for example 2.17.0>
 Previous run: <date or none>
 Basic did not run: <the 8 checks a Basic run leaves out; write this line only for Basic>
 Deep Drill views: Not verified: <reason; write this line only when a Deep Drill could not show 1920px and dark>
@@ -134,6 +134,8 @@ Take the steps from `evidence/<module>/actions.log`, which the capture step wrot
 - **Not verified:** could not be checked. Say why.
 
 ## coverage.md
+
+An Android report also needs the section `## Questions for the owner` and one `Form <screen>:` line per reviewed screen (`drill-android.md`, "Scripted checks and required form lines").
 
 Every `actions.log` line from `drive_checks.py` that ends `[problem]` needs a card (`Found by: drive <check> <task> s<N>`) or the line `Drive <check>: ignored|checked, fine: <reason>` in `coverage.md`. The lint checks this.
 
