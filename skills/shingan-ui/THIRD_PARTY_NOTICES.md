@@ -11,6 +11,8 @@ Changes made to the copied files: names, paths and credit lines were replaced (c
 | `generic-ui-tells/` | unslop-anything, https://github.com/erkamyaman/unslop-anything | Copyright (c) 2026 Erkam Yaman | MIT (below) |
 | `design-heuristics/`, `wcag-audit/` | design plugin in knowledge-work-plugins, https://github.com/anthropics/knowledge-work-plugins | Anthropic | Apache 2.0 (see `LICENSE`) |
 
+| `axe-core/` | axe-core 4.14.1, https://github.com/dequelabs/axe-core | Copyright (c) Deque Systems, Inc. | MPL-2.0 (`references/sources/axe-core/LICENSE`, unchanged file) |
+
 ## NOTICE from impeccable
 
 `design-quality/reference/ios.md` and `android.md` are distilled from ehmo's `platform-design-skills`

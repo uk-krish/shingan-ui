@@ -1,5 +1,5 @@
 {
- "app": "benchmark/app (index, list, form, cards, leave, alerts, inbox, review, letter, attendance .html)",
+ "app": "benchmark/app (index, list, form, cards, leave, alerts, inbox, review, letter, attendance, save, save-ok, items, items-ok .html)",
  "bugs": [
   {
    "id": "B01",
@@ -81,7 +81,8 @@
    "title": "Patients Save button: white on green, contrast 3.3",
    "how": "script",
    "signals": [
-    "contrast:Save:list"
+    "contrast:Save:list",
+    "axe:color-contrast"
    ]
   },
   {
@@ -89,7 +90,8 @@
    "title": "First logo image has no alt text",
    "how": "script",
    "signals": [
-    "noalt:index"
+    "noalt:index",
+    "axe:image-alt"
    ]
   },
   {
@@ -211,6 +213,62 @@
     "draft",
     "review status",
     "needless"
+   ]
+  },
+  {
+   "id": "B20",
+   "title": "Add supplier saves twice on a double click",
+   "how": "script",
+   "signals": [
+    "drive:save:double-click"
+   ]
+  },
+  {
+   "id": "B21",
+   "title": "Add supplier sends an empty form with no message",
+   "how": "script",
+   "signals": [
+    "drive:save:empty-long"
+   ]
+  },
+  {
+   "id": "B22",
+   "title": "Add supplier loses typed text after reload",
+   "how": "script",
+   "signals": [
+    "drive:save:refresh"
+   ]
+  },
+  {
+   "id": "B23",
+   "title": "Add supplier shows nothing while saving",
+   "how": "script",
+   "signals": [
+    "drive:save:loading"
+   ]
+  },
+  {
+   "id": "B24",
+   "title": "Add supplier shows nothing when the save fails",
+   "how": "script",
+   "signals": [
+    "drive:save:server-error"
+   ]
+  },
+  {
+   "id": "B25",
+   "title": "Items list has no message when empty",
+   "how": "script",
+   "signals": [
+    "drive:items:state-empty"
+   ]
+  },
+  {
+   "id": "B26",
+   "title": "Items list has no message when loading fails",
+   "how": "script",
+   "signals": [
+    "drive:items:state-error"
    ]
   }
  ],

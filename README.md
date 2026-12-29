@@ -2,7 +2,7 @@
 
 ![shingan-ui: tests your app like a careful tester. One ranked report.](docs/images/banner.svg)
 
-![version](https://img.shields.io/badge/version-2.14.1-2563eb)
+![version](https://img.shields.io/badge/version-2.15.0-2563eb)
 ![web](https://img.shields.io/badge/web-source%20%2B%20live-16a34a)
 ![android](https://img.shields.io/badge/android-source%20%2B%20live-16a34a)
 ![flutter](https://img.shields.io/badge/flutter-source%20%2B%20live-16a34a)
@@ -359,6 +359,7 @@ python3 benchmark/score.py --findings shingan-ui/findings.csv    # an agent run
 
 | Version | What changed |
 |---|---|
+| **2.15.0** | Scripted checks: drive_checks.py proves refresh, bad input, double click, loading, server error and empty or failed lists without saving anything, and writes its own log lines; axe-core checks WCAG rules on every captured page. |
 | **2.14.1** | Fixes: the variants script stops when a screen redirects to another host or a login page; the old report is copied before the new one is written. |
 | **2.14.0** | The skill must now prove it looked for what is **missing**, not only test what is there. The lint refuses a run unless `coverage.md` says, for each reviewed screen, which actions it has, which are missing and why they are expected, what looks needless, how many colours carry a meaning, and whether required fields are marked. New finding types `missing-capability` (bulk, recovery, freshness, on behalf, export, find) and `needless-element`, Suspected unless your own rule says otherwise. `## App rules` in `rules.md` holds your team rules, the features the app must have and who may see what; each gets a result every run. Year lists report their first and last year with no built-in limit (`Device.year_range()` scrolls to both ends on Android). Android can compare roles (`Device.as_role()`, `role_gaps`) and test sleep and wake (never on a phone with a PIN). Reports flag repeated cards, name the check a partly reviewed screen lacks, and print the staging answers. Fix: the Android option check no longer needs Playwright. |
 | 2.13.0 | Two new checks from a real Android run. `scripts/variants.py` (web) and `Device.variants()` (Android) open every option of a dropdown, radio group or tab row and list fields only some options show (for example Attach document missing for Sick leave). Labels that start in lowercase are listed on web (`lowercase_labels`) and counted on the Android probe line. Each result needs a card or a reason line. The benchmark now plants 18 script-findable bugs and 9 correct look-alikes (18 of 18, 0 false alarms). |

@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock</title></head><body>
+<h1>Stock</h1><p id="m" role="status">Loading</p><ul id="u"></ul>
+<script>fetch("items.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{m.textContent=d.length?"":"No stock yet";u.innerHTML=d.map(x=>"<li>"+x+"</li>").join("")}).catch(()=>m.textContent="Could not load the stock")</script>
+</body></html>

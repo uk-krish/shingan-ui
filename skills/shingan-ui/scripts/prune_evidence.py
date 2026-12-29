@@ -18,7 +18,7 @@ def prune(folder):
     for root, _, files in os.walk(ev):
         for f in files:
             p = os.path.join(root, f); rel = "evidence/" + os.path.relpath(p, ev).replace(os.sep, "/")
-            if f == "actions.log" or f == "consistency.json" or fnmatch.fnmatch(f, "*-checks-*.json") or f.endswith("-states.json") \
+            if f == "actions.log" or f == "consistency.json" or fnmatch.fnmatch(f, "*-checks-*.json") or f.endswith(("-states.json", "-axe.json")) \
                     or os.path.islink(p) or rel in cited or f in names: continue  # the lint needs the data files
             os.remove(p); removed.append(rel)
     for root, dirs, files in sorted(os.walk(ev), reverse=True):

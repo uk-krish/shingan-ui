@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Items</title></head><body>
+<h1>Items</h1><ul id="u"></ul>
+<script>fetch("items.json").then(r=>r.json()).then(d=>u.innerHTML=d.map(x=>"<li>"+x+"</li>").join(""))</script>
+</body></html>

@@ -56,6 +56,8 @@ Each check writes one `actions.log` line as `HH:MM:SS T-03 s2 <check> -> <what h
 These twelve are the minimum on every stage that has a form, a dialog, a drawer or a list. A long task that skips them finds less than a short one that runs them. The report's `Stages` line must not say that the drill was not run at every stage.
 On Android the same checks map to: tap, system Back, rotate the device, kill and relaunch the app (the refresh case), then the same reads from `uiautomator`.
 
+On the web, `scripts/drive_checks.py` runs several of these and writes their log lines itself (`capture-web.md`, step 3). Run it first; drive by hand what it did not log.
+
 ## Test data (web)
 - **Through the screens only.** Never change the database directly: no inserts, no queries that change data, no backup commands. Create what a task needs by using the app, as a user would. A state the screens cannot make is `Blocked: needs data the screens cannot create (<what>)`.
 - **Tagged.** Every text you type starts with the run tag `SHINGAN-TEST-<run id>` (`run.json`). Generate files with `python3 scripts/make_fixture.py <kind> <variant> <out_dir> <tag>`. Kinds: `csv`, `xlsx`, `png`, `pdf`, `txt`. Variants: `valid`, `bad_row`, `empty`, `long`. Upload only a file you generated or one the user supplied.

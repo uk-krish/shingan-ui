@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add buyer</title></head><body>
+<h1>Add buyer</h1>
+<form id="f" novalidate><label for="n">Buyer name</label> <input id="n" required maxlength="60"><button id="b">Save</button></form><p id="m" role="status"></p>
+<script>n.value=sessionStorage.n||"";n.oninput=()=>sessionStorage.n=n.value
+f.onsubmit=async e=>{e.preventDefault();if(!f.checkValidity()){m.textContent="Enter a buyer name";return}b.disabled=true;m.textContent="Saving";
+const r=await fetch("/api/buyer",{method:"POST"});b.disabled=false;m.textContent=r.ok?"Saved":"Could not save the buyer"}</script>
+</body></html>

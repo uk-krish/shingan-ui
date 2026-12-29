@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add supplier</title></head><body>
+<h1>Add supplier</h1>
+<form id="f"><label for="n">Supplier name</label> <input id="n"><button>Save</button></form>
+<script>f.onsubmit=e=>{e.preventDefault();fetch("/api/supplier",{method:"POST",body:n.value})}</script>
+</body></html>

@@ -78,6 +78,7 @@ Copied 2026-12-15. Only names, paths and credit lines were replaced.
 | generic-ui-tells/scripts/hook.js | 78299ac4eb289916 |
 | generic-ui-tells/scripts/package.json | 8005a3491db7d92f |
 | generic-ui-tells/scripts/record.js | 2012170a7b7be852 |
+| axe-core/axe.min.js (4.14.1 from npm, added 2026-12-29, unchanged) | 29348999450cdf28 |
 | wcag-audit/METHOD.md | ac6c71c4982dda63 |
 
 Ideas for Flutter rules F09 to F13 (controller dispose, WillPopScope, Navigator.push under GoRouter, async error state, blocked Back) came from the checklist categories of the public MIT repo Naimehossein77/claude-flutter-ui-skills. No text or code was copied; the rules are new and are tested on their own fixtures.

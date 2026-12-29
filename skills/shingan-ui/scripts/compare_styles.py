@@ -218,6 +218,17 @@ def style_all(sc):
     wide = style_mismatches(sc); same = {(m["role"], m["prop"], json.dumps(m["odd"], sort_keys=True)) for m in wide}
     return wide + [dict(m, width=375) for m in style_mismatches(sc, 375) if (m["role"], m["prop"], json.dumps(m["odd"], sort_keys=True)) not in same]
 
+def axe_violations(root):
+    """One row per broken axe rule, with the screens it was seen on."""
+    got = {}
+    for d, _, files in os.walk(os.path.join(root, "evidence")):
+        for f in sorted(files):
+            if not f.endswith("-axe.json"): continue
+            for v in json.load(open(os.path.join(d, f), encoding="utf-8")):
+                row = got.setdefault(v["rule"], {"text": v["rule"], "impact": v["impact"], "help": v["help"], "screens": [], "targets": []})
+                row["screens"].append("%s/%s" % (os.path.basename(d), f[:-len("-axe.json")])); row["targets"] += v["targets"][:2]
+    return [got[k] for k in sorted(got)]
+
 def compare(root):
     skipped = []; sc = _screens(root, skipped)
     hover, focus = states(root)
@@ -238,6 +249,7 @@ def compare(root):
         "lowercase_labels": lowercase_labels(sc),
         "variant_gaps": variant_gaps(root),
         "role_gaps": role_gaps(root),
+        "axe_violations": axe_violations(root),
         "year_ranges": _collect(sc, lambda d: d.get("yearLists", []), lambda i: (i["label"], i["first"], i["last"])),
         "synonyms": synonyms(sc),
         "date_formats": _kinds(sc, "dates", _date_kind),
@@ -257,6 +269,7 @@ def lines(r):
     out += ["year list '%s': %d to %d on %s; does this range fit what the field is for?" % (x["label"], x["first"], x["last"], ", ".join(x["screens"])) for x in r["year_ranges"]]
     out += ["control '%s' on '%s': %s, not %s" % (x["text"], x["screen"], ", ".join(x["has"]), ", ".join(x["lacks"])) if x["what"] == "control" else
             "screen '%s' was opened by %s" % (x["text"], "%s, not by %s" % (", ".join(x["has"]), ", ".join(x["lacks"])) if x["lacks"] else "every role (%s); should each of them see it?" % ", ".join(x["has"])) for x in r["role_gaps"]]
+    out += ["accessibility rule %s (%s): %s on %s; at %s" % (x["text"], x["impact"], x["help"], ", ".join(x["screens"]), ", ".join(x["targets"][:3])) for x in r["axe_violations"]]
     out += ["text cut off: '%s' (%s) on %s" % (x["text"], x["why"], at(x)) for x in r["cut_off"]]
     out += ["word broken in the middle: '%s' on %s" % (x["text"], at(x)) for x in r["broken_words"]]
     out += ["the same title twice: '%s' (%s) on %s" % (x["text"], x["where"], at(x)) for x in r["duplicate_titles"]]

@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "skills", "shingan-ui", "scripts"))
 PLANTED = json.load(open(os.path.join(HERE, "planted.json"), encoding="utf-8"))
 PAGES = ("index", "list", "form", "cards", "leave", "alerts", "inbox", "review", "letter", "attendance")
+DRIVEN = ("save", "save-ok", "items", "items-ok")  # screens for the scripted drill, not probed
 
 def jl(path):
     with open(path, encoding="utf-8") as f: return json.load(f)
@@ -45,6 +46,9 @@ def flags(out):
     for x in c.get("broken_words", []): fl.append(("midword:" + x["text"], json.dumps(x)))
     for x in c.get("duplicate_titles", []): fl.append(("duptitle:" + x["text"].lower(), json.dumps(x)))
     for x in c.get("overlaps", []): fl.append(("overlap:" + x["text"], json.dumps(x)))
+    for x in c.get("axe_violations", []): fl.append(("axe:" + x["text"], json.dumps(x)[:200]))
+    for pg, check in re.findall(r" drive:([a-z-]+) s1 ([a-z-]+) -> [^\n]*\[problem\]", open(os.path.join(ev, "actions.log"), encoding="utf-8").read()):
+        fl.append(("drive:%s:%s" % (pg, check), ""))
     for x in c.get("variant_gaps", []): fl.append(("variantgap:" + x["field"], json.dumps(x)))
     for x in c.get("year_ranges", []): fl.append(("years:" + x["label"], json.dumps(x)))
     for x in c.get("lowercase_labels", []): fl.append(("lowercase:" + x["text"], json.dumps(x)))
@@ -68,6 +72,8 @@ def run_once(app=None):
     t0 = time.time()
     for pg in PAGES: probe_page.capture("http://127.0.0.1:%d/%s.html" % (srv.server_port, pg), ev, pg)
     import variants; variants.capture("http://127.0.0.1:%d/leave.html" % srv.server_port, ev, "leave")
+    import drive_checks
+    for pg in DRIVEN: drive_checks.run("http://127.0.0.1:%d/%s.html" % (srv.server_port, pg), ev, "drive:" + pg, 1)
     t1 = time.time(); lines = compare_styles.main(out); t2 = time.time(); srv.shutdown()
     read = os.path.getsize(os.path.join(ev, "actions.log")) + sum(len(l) + 1 for l in lines) + sum(os.path.getsize(f) for f in glob.glob(os.path.join(ev, "*-console-network.log")))
     miscount = []  # the log line counts inputs with no visible text as "unlabeled"; the real list is probe.noName
@@ -104,7 +110,7 @@ def main(argv):
          "| Correct controls wrongly flagged | %s |" % (", ".join(res[0][2]) or "none"),
          "| Log line `unlabeled control` vs the real list | %s |" % ("; ".join(res[0][4]["miscount"]) or "same"),
          "| Bugs only an agent can find (not measured here) | %d |" % sum(1 for b in PLANTED["bugs"] if b["how"] == "agent"),
-         "| Time, %d pages x 3 sizes (probe) | %s s |" % (len(PAGES), ", ".join(str(r[4]["probe_s"]) for r in res)),
+         "| Time, %d pages probed and %d screens drilled | %s s |" % (len(PAGES), len(DRIVEN), ", ".join(str(r[4]["probe_s"]) for r in res)),
          "| Time, cross-page compare | %s s |" % ", ".join(str(r[4]["compare_s"]) for r in res),
          "| Text an agent reads from these files | %d bytes (a count of bytes, not tokens) |" % res[0][4]["text_bytes"], ""]
     if res[0][1]: L += ["## False alarms", "", "| Flag | Detail |", "|---|---|"] + ["| `%s` | %s |" % (k, d.replace("|", "/")[:110]) for k, d in res[0][1]] + [""]
