@@ -6,7 +6,7 @@ Usage:
   run_state.py time <folder> <seconds>                          time one stage took
   run_state.py estimate <folder> <stages_left>                  prints "about X–Y minutes"
   run_state.py end <folder> <finished|interrupted|narrowed>"""
-import json, math, os, shutil, sys
+import re, json, math, os, shutil, sys
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -33,6 +33,11 @@ def atomic_write(path, text):
     os.replace(tmp, path)
 
 def _save(folder, run): atomic_write(_path(folder), json.dumps(run, indent=2))
+
+def set_tag(folder, tag):
+    """The user's own word for marking test records, in place of SHINGAN-TEST-<run id>."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{5,39}", tag): raise ValueError("tag: 6 to 40 letters, digits, - or _")
+    run = load(folder); run["tag"] = tag; _save(folder, run)
 
 def init(folder, host, scope, attended, site=None, now=None):
     if host not in HOSTS: raise ValueError("host must be local or staging")
@@ -87,6 +92,9 @@ if __name__ == "__main__":
     if cmd == "init":
         if rest[2] not in ("yes", "no"): sys.exit("attended must be yes or no")
         try: print(init(folder, rest[0], rest[1], rest[2] == "yes", rest[3] if len(rest) > 3 else None))
+        except ValueError as e: sys.exit(str(e))
+    elif cmd == "tag":
+        try: set_tag(folder, rest[0])
         except ValueError as e: sys.exit(str(e))
     elif cmd == "answer":
         try: answer(folder, rest[0], rest[1])

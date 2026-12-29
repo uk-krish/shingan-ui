@@ -30,7 +30,7 @@ Read `drill.md` first. Everything there holds on Android too: tasks, stages, `wo
 
 ## Rules that stay the same
 - A final button (Save, Send, Pay, Delete) is pressed only when the check-screen answers allow it, with a ledger row first. Log it as `final`. Inside a check, the press is also `final`.
-- All test data carries `SHINGAN-TEST-<run id>` and is listed in `created-records.md`.
+- All test data carries `SHINGAN-TEST-<run id>` (or the user's own word, set with `run_state.py tag shingan-ui <word>` before the first record) and is listed in `created-records.md`.
 - `adb` can type ASCII only. For any other text, write `skipped <check>: adb types ASCII only`.
 - A Flutter screen may give no UI tree (`empty_tree_reason`). Then `tap_label` cannot find controls: tap by coordinates read from the screenshot, and write the label checks as `Not verified: no UI tree`.
 - Use no `pm clear`, no uninstall, no install, no change of other apps.
